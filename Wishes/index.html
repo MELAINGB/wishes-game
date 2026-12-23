@@ -1,0 +1,2350 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+    <title>Mission mise en prod · Chronometal</title>
+    <meta name="claude:search"
+        content="Un jeu loufoque sur téléphone pour des collègues : une petite histoire illustrée façon BD présente l'équipe (un collègue en vacances aux Bahamas, un responsable furieux), puis le joueur monte le site de l'entreprise de métallerie, le met en ligne, et tout déraille : site rose, faux SMS, appel du responsable, pièces du serveur à rattraper en mini-jeu, bombe à désamorcer avec une énigme. Fin sur une carte de vœux avec étincelles et musique, un bandeau défilant et un mode soirée secret avec personnages qui dansent.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Archivo+Black&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #12263b;
+            --bg2: #1b3553;
+            --bg3: #24476d;
+            --ink: #f2f6fa;
+            --mute: #a9bccf;
+            --hot: #ff5a1f;
+            --gold: #ffc93c;
+            --red: #ff3b4e;
+            --ok: #2fbf71
+        }
+
+        * {
+            box-sizing: border-box;
+            min-width: 0;
+            -webkit-tap-highlight-color: transparent
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--ink);
+            font: 16px/1.45 Archivo, system-ui, sans-serif;
+            overflow-x: clip;
+            min-height: 100vh
+        }
+
+        h1,
+        h2,
+        .big {
+            font-family: "Archivo Black", Archivo, sans-serif;
+            line-height: 1.05;
+            margin: 0
+        }
+
+        button {
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+            border: 0;
+            border-radius: 14px;
+            min-height: 54px;
+            padding: 0 22px;
+            color: inherit
+        }
+
+        button:focus-visible {
+            outline: 3px solid var(--gold);
+            outline-offset: 3px
+        }
+
+        .hide {
+            display: none !important
+        }
+
+        .col {
+            max-width: 520px;
+            margin: 0 auto;
+            padding: 0 16px
+        }
+
+        .b-hot {
+            background: var(--hot);
+            color: #fff;
+            width: 100%;
+            font-size: 19px;
+            box-shadow: 0 5px 0 #9c3008
+        }
+
+        .b-hot:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #9c3008
+        }
+
+        .b-ghost {
+            background: rgba(255, 255, 255, .12);
+            width: 100%
+        }
+
+        @media (prefers-reduced-motion:reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation: none !important;
+                transition: none !important
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <style>
+        #mute {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            z-index: 80;
+            min-height: 40px;
+            padding: 0 12px;
+            background: rgba(0, 0, 0, .45);
+            font-size: 13px
+        }
+
+        #toast {
+            position: fixed;
+            left: 50%;
+            bottom: 18px;
+            transform: translate(-50%, 170%);
+            z-index: 75;
+            background: var(--gold);
+            color: #2a1800;
+            font-weight: 700;
+            padding: 12px 18px;
+            border-radius: 14px;
+            width: min(92vw, 480px);
+            text-align: center;
+            transition: transform .25s;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, .45)
+        }
+
+        #toast.on {
+            transform: translate(-50%, 0)
+        }
+
+        #toast.bad {
+            background: var(--red);
+            color: #fff
+        }
+
+        #flash {
+            position: fixed;
+            inset: 0;
+            z-index: 70;
+            pointer-events: none;
+            opacity: 0;
+            display: grid;
+            place-items: center;
+            background: var(--red)
+        }
+
+        #flash span {
+            font-family: "Archivo Black";
+            font-size: clamp(50px, 16vw, 96px);
+            color: #fff;
+            transform: rotate(-8deg)
+        }
+
+        #flash.on {
+            animation: fl .6s
+        }
+
+        @keyframes fl {
+
+            0%,
+            55% {
+                opacity: .88
+            }
+
+            100% {
+                opacity: 0
+            }
+        }
+
+        #sms {
+            position: fixed;
+            top: 8px;
+            left: 8px;
+            right: 8px;
+            z-index: 65;
+            display: grid;
+            gap: 8px;
+            pointer-events: none;
+            max-width: 500px;
+            margin: 0 auto
+        }
+
+        .sms {
+            background: rgba(245, 247, 250, .97);
+            color: #12263b;
+            border-radius: 16px;
+            padding: 10px 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+            animation: drop .35s cubic-bezier(.3, 1.4, .6, 1);
+            display: flex;
+            gap: 10px;
+            align-items: center
+        }
+
+        .sms .av {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            overflow: hidden;
+            flex: none;
+            background: #cfd8e1
+        }
+
+        .sms .av svg {
+            width: 100%;
+            height: 100%;
+            display: block
+        }
+
+        .sms b {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: #55687a
+        }
+
+        .sms b em {
+            font-style: normal;
+            font-weight: 500
+        }
+
+        @keyframes drop {
+            from {
+                transform: translateY(-120%)
+            }
+        }
+
+        body.shake {
+            animation: shake .4s 3
+        }
+
+        @keyframes shake {
+            25% {
+                transform: translate(-9px, 4px) rotate(-1.5deg)
+            }
+
+            50% {
+                transform: translate(8px, -5px) rotate(1.5deg)
+            }
+
+            75% {
+                transform: translate(-5px, 3px)
+            }
+        }
+    </style>
+    <button id="mute" aria-pressed="false">Son activé</button>
+    <div id="toast" role="status"></div>
+    <div id="flash" aria-hidden="true"><span id="flashTxt">RATÉ</span></div>
+    <div id="sms" aria-live="polite"></div>
+
+    <style>
+        #intro {
+            min-height: 100vh;
+            display: grid;
+            align-items: center;
+            padding: 40px 0;
+            background: radial-gradient(110% 60% at 50% 100%, #4a2412 0%, var(--bg) 70%)
+        }
+
+        .plate {
+            display: inline-block;
+            border: 2px solid #3b5a7a;
+            border-radius: 10px;
+            padding: 5px 12px;
+            font-size: 13px;
+            color: var(--mute)
+        }
+
+        #intro h1 {
+            font-size: clamp(38px, 11vw, 58px);
+            margin: 18px 0 14px
+        }
+
+        #intro h1 span {
+            color: var(--hot)
+        }
+
+        #intro p {
+            color: #d4e0ec;
+            font-size: 17px;
+            margin: 0 0 20px
+        }
+
+        label {
+            display: block;
+            font-weight: 700;
+            margin: 0 0 6px
+        }
+
+        #nom {
+            width: 100%;
+            font: inherit;
+            font-size: 18px;
+            padding: 14px;
+            border-radius: 14px;
+            border: 2px solid #3b5a7a;
+            background: #0e1b28;
+            color: var(--ink);
+            margin: 0 0 16px
+        }
+
+        #nom:focus {
+            outline: none;
+            border-color: var(--gold)
+        }
+    </style>
+    <section id="intro">
+        <div class="col">
+            <span class="plate">Chronometal · ELP Ouverture · ETP Bâtiment</span>
+            <h1>Mission : <span>mise en prod chronometal.com</span></h1>
+            <p>Un site à mettre en ligne, un serveur capricieux, un responsable à bout de nerfs. Bonne chance.</p>
+            <div id="nomBox"><label for="nom">Ton prénom</label><input id="nom" maxlength="20" autocomplete="given-name"
+                    placeholder="Ex. : Kevin"></div>
+            <button class="b-hot" id="go">Commencer</button>
+        </div>
+    </section>
+
+    <style>
+        #story {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 56px 0 30px;
+            background: #0b1622
+        }
+
+        .frame {
+            position: relative;
+            border-radius: 18px;
+            overflow: hidden;
+            aspect-ratio: 3/2;
+            background: #000;
+            box-shadow: 0 14px 40px rgba(0, 0, 0, .5)
+        }
+
+        .frame svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            animation: kb 4s ease-out forwards
+        }
+
+        @keyframes kb {
+            from {
+                transform: scale(1.12)
+            }
+
+            to {
+                transform: scale(1)
+            }
+        }
+
+        .frame.in {
+            animation: slide .45s cubic-bezier(.2, .9, .3, 1.2)
+        }
+
+        @keyframes slide {
+            from {
+                transform: translateX(70px) rotate(2deg);
+                opacity: 0
+            }
+        }
+
+        .cap {
+            font-family: "Archivo Black";
+            font-size: clamp(22px, 6.5vw, 30px);
+            line-height: 1.15;
+            margin: 18px 0 10px;
+            min-height: 3.6em
+        }
+
+        .dots {
+            display: flex;
+            gap: 6px;
+            margin: 0 0 16px
+        }
+
+        .dots i {
+            flex: 1;
+            height: 5px;
+            border-radius: 9px;
+            background: #2a4a6c
+        }
+
+        .dots i.on {
+            background: var(--gold)
+        }
+
+        .srow {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 10px
+        }
+    </style>
+    <section id="story" class="hide">
+        <div class="col">
+            <div class="dots" id="dots"></div>
+            <div class="frame" id="frame"></div>
+            <p class="cap" id="cap"></p>
+            <div class="srow"><button class="b-ghost" id="skip">Passer</button><button class="b-hot"
+                    id="next">Suite</button></div>
+        </div>
+    </section>
+
+    <style>
+        .stage {
+            padding: 24px 0 110px
+        }
+
+        .stage h2 {
+            font-size: clamp(28px, 8vw, 38px);
+            margin: 0 0 6px
+        }
+
+        .how {
+            color: var(--mute);
+            margin: 0 0 14px;
+            font-size: 15px
+        }
+
+        .browser {
+            background: #e9eef3;
+            border-radius: 14px;
+            overflow: hidden;
+            color: #12263b;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, .35);
+            transition: background .3s, transform .4s
+        }
+
+        .url {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #cfd8e1;
+            padding: 8px 10px;
+            font-size: 13px;
+            font-weight: 700
+        }
+
+        .url i {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ff5f57
+        }
+
+        .url i+i {
+            background: #febc2e
+        }
+
+        .url i+i+i {
+            background: #28c840
+        }
+
+        .url span {
+            flex: 1;
+            background: #fff;
+            border-radius: 6px;
+            padding: 3px 10px;
+            margin-left: 6px;
+            color: #55687a
+        }
+
+        .slot {
+            margin: 8px;
+            min-height: 58px;
+            border: 2px dashed #8fa3b6;
+            border-radius: 10px;
+            display: grid;
+            place-items: center;
+            text-align: center;
+            font-size: 13px;
+            color: #55687a;
+            padding: 6px;
+            transition: transform .8s cubic-bezier(.5, -0.4, .8, .6), opacity .8s
+        }
+
+        .slot.ready {
+            border-color: var(--hot);
+            background: #fff3ec
+        }
+
+        .slot.full {
+            border: 0;
+            padding: 0;
+            background: none
+        }
+
+        .drag {
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            cursor: grab
+        }
+
+        .tray {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 16px
+        }
+
+        .chip {
+            background: var(--bg3);
+            border-radius: 12px;
+            padding: 12px 16px;
+            font-weight: 700;
+            min-height: 52px;
+            display: flex;
+            align-items: center;
+            border: 2px solid transparent;
+            transition: transform .15s
+        }
+
+        .chip.sel {
+            border-color: var(--gold);
+            transform: scale(1.06);
+            box-shadow: 0 0 0 4px rgba(255, 201, 60, .25)
+        }
+
+        .chip.nope {
+            animation: nope .35s
+        }
+
+        @keyframes nope {
+            25% {
+                transform: translateX(-8px)
+            }
+
+            75% {
+                transform: translateX(8px)
+            }
+        }
+
+        #ghost {
+            position: fixed;
+            z-index: 90;
+            pointer-events: none;
+            opacity: .92;
+            transform: translate(-50%, -50%) rotate(-4deg) scale(1.08);
+            margin: 0
+        }
+
+        .p-logo {
+            width: 100%;
+            background: #12263b;
+            color: #fff;
+            font-family: "Archivo Black";
+            font-size: 21px;
+            padding: 14px;
+            border-radius: 8px
+        }
+
+        .p-logo span {
+            color: var(--hot)
+        }
+
+        .p-menu {
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+            background: #fff;
+            padding: 12px 6px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 14px
+        }
+
+        .p-photo {
+            width: 100%;
+            height: 110px;
+            border-radius: 8px;
+            background: linear-gradient(160deg, #ffb347 0%, #ff5a1f 30%, #3b2a24 31%, #1d2a36 100%);
+            position: relative;
+            overflow: hidden;
+            color: #fff;
+            display: grid;
+            align-items: end;
+            justify-items: start;
+            padding: 10px;
+            font-weight: 900
+        }
+
+        .p-photo::before {
+            content: "";
+            position: absolute;
+            left: 20%;
+            top: 18%;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: radial-gradient(#fff, #ffc93c 40%, transparent 70%)
+        }
+
+        .p-foot {
+            width: 100%;
+            background: #24476d;
+            color: #fff;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 13px
+        }
+
+        .quip {
+            margin-top: 14px;
+            font-weight: 700;
+            font-size: 16px;
+            min-height: 48px;
+            color: var(--gold)
+        }
+
+        .browser.comic {
+            background: #ff6ec7;
+            font-family: "Comic Sans MS", "Comic Neue", cursive;
+            transform: rotate(-3deg)
+        }
+
+        .browser.comic .p-logo,
+        .browser.comic .p-menu,
+        .browser.comic .p-foot {
+            font-family: "Comic Sans MS", "Comic Neue", cursive;
+            background: #ffe600;
+            color: #d4008f
+        }
+
+        .vac {
+            width: 100%;
+            height: 120px;
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative
+        }
+
+        .vac svg {
+            width: 100%;
+            height: 100%;
+            display: block
+        }
+
+        .vac b {
+            position: absolute;
+            left: 8px;
+            bottom: 6px;
+            color: #d4008f;
+            font-size: 12px;
+            background: #ffe600;
+            padding: 2px 6px;
+            border-radius: 4px
+        }
+    </style>
+
+    <section id="s1" class="stage hide">
+        <div class="col">
+            <h2>1. Monte le site</h2>
+            <p class="how">Glisse chaque bloc à sa place, ou touche un bloc puis sa case.</p>
+            <div class="browser" id="site1">
+                <div class="url"><i></i><i></i><i></i><span>chronometal.com</span></div>
+                <div class="slot" data-drop="logo">Tout en haut : le nom de la boîte</div>
+                <div class="slot" data-drop="menu">Dessous : le menu</div>
+                <div class="slot" data-drop="photo">Au milieu : la belle photo</div>
+                <div class="slot" data-drop="foot">En bas : pour nous joindre</div>
+            </div>
+            <div class="tray" id="tray1"></div>
+            <p class="quip" id="quip1"></p>
+        </div>
+    </section>
+
+    <style>
+        #dom {
+            justify-content: center;
+            font-size: 18px;
+            background: var(--hot);
+            color: #fff;
+            width: 100%
+        }
+
+        .plugs {
+            display: grid;
+            gap: 10px;
+            margin-top: 14px
+        }
+
+        .plug {
+            background: var(--bg2);
+            border: 3px solid #2e5072;
+            border-radius: 14px;
+            padding: 12px 14px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            text-align: left;
+            min-height: 70px;
+            width: 100%
+        }
+
+        .plug.ready {
+            border-color: var(--gold)
+        }
+
+        .plug svg {
+            width: 42px;
+            height: 42px;
+            flex: none
+        }
+
+        .plug b {
+            display: block
+        }
+
+        .plug small {
+            color: var(--mute);
+            font-weight: 500
+        }
+
+        .cq {
+            background: var(--bg2);
+            border-radius: 16px;
+            padding: 16px;
+            margin: 0 0 12px
+        }
+
+        .cq .lvl {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: var(--mute);
+            font-weight: 700;
+            margin: 0 0 8px
+        }
+
+        .cq .lvl i {
+            display: inline-block;
+            width: 28px;
+            height: 6px;
+            border-radius: 9px;
+            background: #2e5072;
+            margin-left: 4px
+        }
+
+        .cq .lvl i.on {
+            background: var(--gold)
+        }
+
+        .cq p {
+            font-size: 18px;
+            font-weight: 700;
+            margin: 0
+        }
+
+        .cans {
+            display: grid;
+            gap: 10px
+        }
+
+        .cans button {
+            background: var(--bg3);
+            text-align: left;
+            font-size: 16px;
+            padding: 12px 16px;
+            min-height: 56px
+        }
+
+        .cans button.right {
+            background: var(--ok);
+            color: #06301c
+        }
+
+        .cans button.wrong {
+            background: var(--red);
+            animation: nope .35s
+        }
+
+        .shield {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0 0 12px;
+            font-weight: 900;
+            color: var(--ok)
+        }
+
+        .shield svg {
+            width: 34px;
+            height: 34px
+        }
+    </style>
+    <section id="s2" class="stage hide">
+        <div class="col">
+            <h2 id="s2t">2. Sécurise le serveur</h2>
+            <div id="cyber">
+                <p class="how">Avant de brancher quoi que ce soit, petit contrôle de sécurité. Trois questions, une
+                    seule bonne réponse à chaque fois.</p>
+                <div class="cq">
+                    <div class="lvl"><span id="cqN">Question 1 sur 3</span><span id="cqDots"></span></div>
+                    <p id="cqQ"></p>
+                </div>
+                <div class="cans" id="cqA"></div>
+            </div>
+            <div id="plugBox" class="hide">
+                <div class="shield"><svg viewBox="0 0 40 40">
+                        <path d="M20 3l14 5v10c0 9-6 16-14 19C12 34 6 27 6 18V8z" fill="#2fbf71" />
+                        <path d="M13 20l5 5 9-10" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" />
+                    </svg><span id="shieldT">Serveur sécurisé</span></div>
+                <p class="how">Maintenant, « chronometal.com » doit pointer vers le bon serveur. Touche la bonne prise.
+                </p>
+                <div class="tray">
+                    <div class="chip drag" id="dom" data-key="dom">chronometal.com</div>
+                </div>
+                <div class="plugs" id="plugs"></div>
+            </div>
+            <p class="quip" id="quip2"></p>
+        </div>
+    </section>
+
+    <style>
+        #prodBtn {
+            width: 100%;
+            margin-top: 18px;
+            height: 110px;
+            font-size: 26px;
+            font-family: "Archivo Black";
+            background: radial-gradient(circle at 40% 30%, #ff8a5c, var(--red) 60%, #8f0d1c);
+            color: #fff;
+            box-shadow: 0 8px 0 #5c0711, 0 14px 40px rgba(255, 59, 78, .5);
+            animation: pulse 1.2s infinite;
+            border-radius: 22px
+        }
+
+        @keyframes pulse {
+            50% {
+                box-shadow: 0 8px 0 #5c0711, 0 14px 70px rgba(255, 90, 31, .9)
+            }
+        }
+
+        #dep {
+            height: 16px;
+            border-radius: 99px;
+            background: #0e1b28;
+            overflow: hidden;
+            margin-top: 16px
+        }
+
+        #depb {
+            height: 100%;
+            width: 0;
+            background: linear-gradient(90deg, var(--hot), var(--gold));
+            transition: width .5s
+        }
+
+        #depT {
+            font-weight: 700;
+            margin: 8px 0 0;
+            min-height: 1.5em;
+            color: var(--gold)
+        }
+
+        #confirm {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(0, 0, 0, .6);
+            display: grid;
+            place-items: center;
+            padding: 16px
+        }
+
+        #confirm .box {
+            background: #f2f6fa;
+            color: #12263b;
+            border-radius: 18px;
+            padding: 20px;
+            max-width: 360px;
+            width: 100%
+        }
+
+        #confirm h3 {
+            margin: 0 0 6px;
+            font-size: 20px
+        }
+
+        #confirm p {
+            margin: 0 0 16px;
+            color: #55687a
+        }
+
+        #confirm .row {
+            display: grid;
+            gap: 10px
+        }
+
+        #confirm .row button {
+            background: #12263b;
+            color: #fff
+        }
+    </style>
+    <section id="s3" class="stage hide">
+        <div class="col">
+            <h2>3. Le grand moment</h2>
+            <p class="how" id="s3how"></p>
+            <div class="browser" id="site3"></div>
+            <button id="prodBtn">METTRE EN PROD</button>
+            <div id="depWrap" class="hide">
+                <div id="dep">
+                    <div id="depb"></div>
+                </div>
+                <p id="depT"></p>
+            </div>
+        </div>
+    </section>
+    <div id="confirm" class="hide" role="dialog" aria-labelledby="cfT">
+        <div class="box">
+            <h3 id="cfT">Tu es sûr ?</h3>
+            <p id="cfP"></p>
+            <div class="row"><button id="cf1">Oui</button><button id="cf2">Oui, mais vite</button></div>
+        </div>
+    </div>
+
+    <style>
+        #term {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 52vh;
+            z-index: 66;
+            background: #05090e;
+            color: #ff6b6b;
+            font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace;
+            padding: 12px 12px 20px;
+            overflow: hidden;
+            border-top: 2px solid #ff3b4e;
+            transform: translateY(100%);
+            transition: transform .3s
+        }
+
+        #term.on {
+            transform: none
+        }
+
+        #term div {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere
+        }
+
+        #term .w {
+            color: #ffc93c
+        }
+
+        #term .g {
+            color: #8fa3b6
+        }
+
+        .browser.raw .slot,
+        .browser.raw .slot * {
+            all: revert
+        }
+
+        .browser.raw {
+            background: #fff;
+            font-family: "Times New Roman", serif
+        }
+
+        .e502 {
+            background: #fff;
+            color: #000;
+            font-family: "Times New Roman", serif;
+            text-align: center;
+            padding: 40px 10px 60px
+        }
+
+        .e502 h3 {
+            font-size: 28px;
+            margin: 0 0 14px;
+            font-weight: 700
+        }
+
+        .e502 hr {
+            margin: 0 0 10px
+        }
+
+        #glitch {
+            position: fixed;
+            inset: 0;
+            z-index: 67;
+            pointer-events: none;
+            opacity: 0;
+            background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .08) 0 2px, transparent 2px 4px)
+        }
+
+        #glitch.on {
+            opacity: 1;
+            animation: gli .12s steps(2) infinite
+        }
+
+        @keyframes gli {
+            0% {
+                transform: translate(0);
+                background-color: rgba(255, 0, 80, .15)
+            }
+
+            50% {
+                transform: translate(-6px, 3px);
+                background-color: rgba(0, 200, 255, .15)
+            }
+
+            100% {
+                transform: translate(5px, -2px)
+            }
+        }
+
+        body.rgb {
+            animation: rgb .1s infinite
+        }
+
+        @keyframes rgb {
+            0% {
+                filter: none;
+                transform: translate(0)
+            }
+
+            33% {
+                filter: hue-rotate(90deg) contrast(1.6);
+                transform: translate(-8px, 0) skewX(6deg)
+            }
+
+            66% {
+                filter: invert(1);
+                transform: translate(6px, 2px)
+            }
+        }
+
+        #crack {
+            position: fixed;
+            inset: 0;
+            z-index: 69;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity .6s
+        }
+
+        #crack.on {
+            opacity: 1;
+            transition: none
+        }
+
+        #crack svg {
+            width: 100%;
+            height: 100%
+        }
+    </style>
+    <div id="term" aria-hidden="true"></div>
+    <div id="glitch" aria-hidden="true"></div>
+    <div id="crack" aria-hidden="true"></div>
+
+    <style>
+        #call {
+            position: fixed;
+            inset: 0;
+            z-index: 68;
+            background: linear-gradient(180deg, #2b2f3a, #0b0d12);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 64px 20px 46px;
+            text-align: center
+        }
+
+        .avatar {
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            overflow: hidden;
+            margin: 0 auto 14px;
+            animation: ring 1s infinite;
+            background: #ff5a1f
+        }
+
+        .avatar svg {
+            width: 100%;
+            height: 100%;
+            display: block
+        }
+
+        @keyframes ring {
+            50% {
+                box-shadow: 0 0 0 18px rgba(255, 90, 31, .25)
+            }
+        }
+
+        #call h2 {
+            font-size: 34px
+        }
+
+        #callSub {
+            color: #b9c2cf;
+            margin: 6px 0 0
+        }
+
+        .callBtns {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            max-width: 340px
+        }
+
+        .cb {
+            width: 76px;
+            height: 76px;
+            border-radius: 50%;
+            padding: 0;
+            display: grid;
+            place-items: center
+        }
+
+        .cb svg {
+            width: 34px;
+            height: 34px
+        }
+
+        .cb.no {
+            background: #ff3b30
+        }
+
+        .cb.yes {
+            background: #34c759;
+            animation: jig .6s infinite
+        }
+
+        @keyframes jig {
+            25% {
+                transform: rotate(-14deg)
+            }
+
+            75% {
+                transform: rotate(14deg)
+            }
+        }
+
+        .cbl {
+            font-size: 13px;
+            color: #b9c2cf;
+            margin-top: 6px
+        }
+
+        #bubbles {
+            width: 100%;
+            max-width: 420px;
+            display: grid;
+            gap: 10px;
+            margin: 18px auto 0
+        }
+
+        .bub {
+            background: #3a3f4b;
+            border-radius: 18px 18px 18px 4px;
+            padding: 12px 16px;
+            text-align: left;
+            font-size: 18px;
+            font-weight: 700;
+            animation: drop .3s
+        }
+
+        .bub.yell {
+            background: var(--red);
+            font-size: 21px
+        }
+    </style>
+    <div id="call" class="hide" role="dialog" aria-label="Appel entrant">
+        <div style="width:100%">
+            <div class="avatar" id="avatar"></div>
+            <h2 id="callName"></h2>
+            <p id="callSub">appel mobile…</p>
+            <div id="bubbles"></div>
+        </div>
+        <div class="callBtns" id="callBtns">
+            <div><button class="cb no" id="decline" aria-label="Refuser"><svg viewBox="0 0 24 24">
+                        <path fill="#fff"
+                            d="M12 9c-1.6 0-3.1.3-4.6.8v3.1c0 .4-.2.7-.6.9-1 .5-1.9 1.1-2.7 1.8-.2.2-.4.3-.7.3s-.5-.1-.7-.3L.3 13.2c-.2-.2-.3-.4-.3-.7s.1-.5.3-.7C3.3 8.9 7.4 7 12 7s8.7 1.9 11.7 4.8c.2.2.3.4.3.7s-.1.5-.3.7l-2.5 2.5c-.2.2-.4.3-.7.3s-.5-.1-.7-.3c-.8-.7-1.7-1.3-2.7-1.8-.3-.2-.6-.5-.6-.9V9.8C15.1 9.3 13.6 9 12 9z" />
+                    </svg></button>
+                <div class="cbl">Refuser</div>
+            </div>
+            <div><button class="cb yes" id="accept" aria-label="Accepter"><svg viewBox="0 0 24 24">
+                        <path fill="#fff"
+                            d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z" />
+                    </svg></button>
+                <div class="cbl">Accepter</div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        #sg {
+            min-height: 100vh;
+            padding-top: 56px;
+            background: linear-gradient(180deg, #3a0d14, var(--bg) 45%)
+        }
+
+        #sg h2 {
+            color: #ffd5da
+        }
+
+        .hud {
+            display: flex;
+            gap: 10px;
+            margin: 10px 0
+        }
+
+        .hud div {
+            flex: 1;
+            background: rgba(0, 0, 0, .35);
+            border-radius: 12px;
+            padding: 8px 12px;
+            font-weight: 700;
+            text-align: center
+        }
+
+        .hud b {
+            display: block;
+            font-family: "Archivo Black";
+            font-size: 26px;
+            color: var(--gold)
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 12px;
+            font-size: 13px;
+            color: var(--mute);
+            margin: 0 0 10px
+        }
+
+        .legend span {
+            display: flex;
+            align-items: center;
+            gap: 5px
+        }
+
+        .legend svg {
+            width: 22px;
+            height: 22px
+        }
+
+        #zone {
+            position: relative;
+            height: 58vh;
+            min-height: 330px;
+            border-radius: 18px;
+            background: repeating-linear-gradient(45deg, #13283f 0 22px, #16304a 22px 44px);
+            overflow: hidden;
+            border: 3px dashed var(--gold);
+            touch-action: manipulation
+        }
+
+        .it {
+            position: absolute;
+            width: 64px;
+            height: 64px;
+            padding: 0;
+            background: none;
+            min-height: 0;
+            border-radius: 0
+        }
+
+        .it svg {
+            width: 100%;
+            height: 100%;
+            pointer-events: none
+        }
+
+        .pop {
+            position: absolute;
+            font-family: "Archivo Black";
+            font-size: 26px;
+            pointer-events: none;
+            animation: up .8s forwards
+        }
+
+        @keyframes up {
+            to {
+                transform: translateY(-60px);
+                opacity: 0
+            }
+        }
+    </style>
+    <section id="sg" class="stage hide">
+        <div class="col">
+            <h2>Les pièces du serveur s'échappent !</h2>
+            <div class="hud">
+                <div>Score<b id="score">0</b></div>
+                <div>Temps<b id="time">20</b></div>
+            </div>
+            <div class="legend" id="legend"></div>
+            <div id="zone"></div>
+        </div>
+    </section>
+
+    <style>
+        #s4 {
+            min-height: 100vh;
+            background: linear-gradient(180deg, #3a0d14, var(--bg) 55%);
+            padding-top: 56px
+        }
+
+        #s4 h2 {
+            color: #ffd5da
+        }
+
+        #count {
+            font-family: "Archivo Black";
+            font-size: clamp(64px, 22vw, 110px);
+            color: var(--red);
+            text-align: center;
+            line-height: 1;
+            margin: 6px 0;
+            text-shadow: 0 0 30px rgba(255, 59, 78, .6)
+        }
+
+        #count.low {
+            animation: blink .5s infinite
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: .35
+            }
+        }
+
+        .q {
+            background: var(--bg2);
+            border-radius: 16px;
+            padding: 16px;
+            font-size: 18px;
+            font-weight: 700;
+            margin: 0 0 6px
+        }
+
+        .bomb {
+            background: #0e1b28;
+            border: 3px solid #3b5a7a;
+            border-radius: 18px;
+            padding: 14px 10px 12px;
+            margin-top: 12px
+        }
+
+        .bomb .lbl {
+            font-size: 12px;
+            color: var(--mute);
+            text-align: center;
+            margin-bottom: 6px
+        }
+
+        .wires {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px
+        }
+
+        .wire {
+            background: none;
+            padding: 0;
+            min-height: 0;
+            border-radius: 10px;
+            display: grid;
+            justify-items: center;
+            gap: 6px
+        }
+
+        .wire svg {
+            width: 100%;
+            height: 110px
+        }
+
+        .wire span {
+            overflow-wrap: anywhere;
+            background: #f2f6fa;
+            color: #12263b;
+            border-radius: 8px;
+            padding: 6px 3px;
+            font-size: 13px;
+            font-weight: 900;
+            width: 100%;
+            text-align: center;
+            line-height: 1.15;
+            min-height: 44px;
+            display: grid;
+            place-items: center
+        }
+
+        .wire.cut .bot {
+            transform: translateY(16px) rotate(8deg);
+            transition: transform .3s
+        }
+
+        .wire.cut span {
+            opacity: .4
+        }
+    </style>
+    <section id="s4" class="stage hide">
+        <div class="col">
+            <h2>Dernier fusible : la bombe</h2>
+            <div id="count">20</div>
+            <div class="q" id="q"></div>
+            <div class="bomb">
+                <div class="lbl">Coupe le câble de la bonne réponse</div>
+                <div class="wires" id="wires"></div>
+            </div>
+        </div>
+    </section>
+
+    <style>
+        #res {
+            min-height: 100vh;
+            display: grid;
+            align-items: center;
+            text-align: center;
+            padding: 40px 0
+        }
+
+        #res.boom {
+            background: radial-gradient(circle, #ffb347, #ff5a1f 30%, #3a0d14 70%)
+        }
+
+        #res h2 {
+            font-size: clamp(36px, 11vw, 56px);
+            margin: 14px 0
+        }
+
+        #res p {
+            font-size: 18px;
+            margin: 0 0 24px
+        }
+
+        #gift {
+            display: block;
+            margin: 0 auto 18px;
+            width: 130px;
+            height: 130px;
+            animation: wob 1.1s infinite
+        }
+
+        @keyframes wob {
+            25% {
+                transform: rotate(-9deg) scale(1.06)
+            }
+
+            75% {
+                transform: rotate(9deg) scale(1.06)
+            }
+        }
+    </style>
+    <section id="res" class="hide">
+        <div class="col">
+            <svg id="gift" viewBox="0 0 40 40" aria-hidden="true">
+                <rect x="6" y="15" width="28" height="22" rx="2" fill="#ff3b4e" />
+                <rect x="4" y="11" width="32" height="7" rx="2" fill="#ff6b7a" />
+                <rect x="17" y="11" width="6" height="26" fill="#ffc93c" />
+                <path d="M20 11c-4-8-12-6-9 0zM20 11c4-8 12-6 9 0z" fill="#ffc93c" />
+            </svg>
+            <h2 id="resT"></h2>
+            <p id="resP"></p>
+            <button class="b-hot" id="open">Ouvrir</button>
+        </div>
+    </section>
+
+    <style>
+        #card {
+            min-height: 100vh;
+            position: relative;
+            overflow: hidden;
+            display: none;
+            align-items: center;
+            padding: 116px 0 40px;
+            background: linear-gradient(180deg, var(--bg) 0%, #203a58 55%, #5a2a12 100%);
+            text-align: center
+        }
+
+        #card.on {
+            display: grid
+        }
+
+        #card.disco {
+            animation: disco 1.2s linear infinite
+        }
+
+        @keyframes disco {
+            to {
+                filter: hue-rotate(360deg)
+            }
+        }
+
+        #sparks {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2
+        }
+
+        #card .col {
+            position: relative
+        }
+
+        .ticker {
+            position: absolute;
+            top: 58px;
+            left: 0;
+            right: 0;
+            overflow: hidden;
+            background: var(--gold);
+            color: #2a1800;
+            font-weight: 900;
+            font-size: 15px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            z-index: 3;
+            cursor: pointer
+        }
+
+        .ticker div {
+            display: flex;
+            flex: none;
+            white-space: nowrap;
+            animation: tick 26s linear infinite
+        }
+
+        .ticker span {
+            flex: none;
+            padding-right: 40px
+        }
+
+        @keyframes tick {
+            to {
+                transform: translateX(-50%)
+            }
+        }
+
+        .big {
+            position: relative
+        }
+
+        #tapHint {
+            display: inline-block;
+            background: var(--hot);
+            color: #fff;
+            border-radius: 99px;
+            padding: 4px 12px;
+            font-size: 13px;
+            font-weight: 900;
+            animation: wig 1.6s infinite;
+            margin-top: -6px
+        }
+
+        @keyframes wig {
+
+            0%,
+            70%,
+            100% {
+                transform: rotate(0)
+            }
+
+            75% {
+                transform: rotate(-8deg) scale(1.1)
+            }
+
+            85% {
+                transform: rotate(8deg) scale(1.1)
+            }
+        }
+
+        #year.tap {
+            animation: tap .25s
+        }
+
+        @keyframes tap {
+            50% {
+                transform: scale(1.15) rotate(-4deg)
+            }
+        }
+
+        .dz {
+            transform-box: fill-box;
+            transform-origin: 50% 100%;
+            animation: dz .45s ease-in-out infinite alternate
+        }
+
+        .dz.b {
+            animation-delay: -.2s;
+            animation-duration: .4s
+        }
+
+        .dz.c {
+            animation-delay: -.1s;
+            animation-duration: .5s
+        }
+
+        @keyframes dz {
+            from {
+                transform: rotate(-9deg) translateY(0)
+            }
+
+            to {
+                transform: rotate(9deg) translateY(-10px)
+            }
+        }
+
+        .rays {
+            transform-box: view-box;
+            transform-origin: 180px 34px;
+            animation: spin 3s linear infinite
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        #card.party {
+            background: linear-gradient(120deg, #ff3b4e, #ffc93c, #2fbf71, #2f7bff, #d4008f, #ff3b4e);
+            background-size: 400% 400%;
+            animation: pbg 3s linear infinite
+        }
+
+        @keyframes pbg {
+            to {
+                background-position: 400% 0
+            }
+        }
+
+        #card.party .big {
+            animation: bounce .45s ease-in-out infinite alternate;
+            filter: drop-shadow(0 6px 0 rgba(0, 0, 0, .3))
+        }
+
+        @keyframes bounce {
+            to {
+                transform: translateY(-14px) scale(1.06)
+            }
+        }
+
+        #card.party .from span {
+            animation: bounce .4s ease-in-out infinite alternate;
+            background: #12263b
+        }
+
+        #card.party .from span:nth-child(2) {
+            animation-delay: -.2s
+        }
+
+        #card.party .from span:nth-child(3) {
+            animation-delay: -.1s
+        }
+
+        #card.party .mess,
+        #card.party .ps,
+        #card.party #title {
+            background: rgba(18, 38, 59, .85);
+            border-radius: 16px;
+            padding: 12px
+        }
+
+        .conf {
+            position: fixed;
+            top: -20px;
+            width: 10px;
+            height: 16px;
+            z-index: 4;
+            pointer-events: none;
+            animation: fall linear forwards
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(110vh) rotate(720deg)
+            }
+        }
+
+        #unlock {
+            position: fixed;
+            inset: 0;
+            z-index: 77;
+            display: grid;
+            place-items: center;
+            pointer-events: none;
+            background: rgba(0, 0, 0, .55)
+        }
+
+        #unlock div {
+            text-align: center;
+            transform: scale(3) rotate(-10deg);
+            opacity: 0;
+            transition: transform .45s cubic-bezier(.3, 1.6, .6, 1), opacity .2s
+        }
+
+        #unlock.on div {
+            transform: scale(1) rotate(-6deg);
+            opacity: 1
+        }
+
+        #unlock b {
+            display: block;
+            font-family: "Archivo Black";
+            font-size: clamp(40px, 13vw, 80px);
+            color: var(--gold);
+            text-shadow: 0 6px 0 #9c3008;
+            line-height: 1
+        }
+
+        #unlock span {
+            display: inline-block;
+            margin-top: 10px;
+            background: var(--hot);
+            color: #fff;
+            font-weight: 900;
+            padding: 6px 16px;
+            border-radius: 99px;
+            font-size: 18px
+        }
+
+        #stopParty {
+            position: fixed;
+            left: 50%;
+            bottom: 16px;
+            transform: translateX(-50%);
+            z-index: 78;
+            background: #12263b;
+            color: #fff;
+            width: auto;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, .4)
+        }
+
+        #cardPic {
+            border-radius: 18px;
+            overflow: hidden;
+            aspect-ratio: 3/2;
+            margin: 0 0 14px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, .4)
+        }
+
+        #cardPic svg {
+            width: 100%;
+            height: 100%;
+            display: block
+        }
+
+        #hello {
+            font-family: "Archivo Black";
+            font-size: clamp(28px, 8vw, 40px);
+            margin: 0
+        }
+
+        .big {
+            font-size: clamp(72px, 24vw, 120px);
+            background: linear-gradient(180deg, #fff 25%, var(--gold) 65%, var(--hot));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            cursor: pointer;
+            user-select: none
+        }
+
+        .sub2 {
+            font-size: clamp(22px, 6.5vw, 30px);
+            font-family: "Archivo Black";
+            margin: 4px 0 16px
+        }
+
+        .from {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 0 0 18px
+        }
+
+        .from span {
+            background: rgba(0, 0, 0, .3);
+            border: 2px solid var(--gold);
+            border-radius: 99px;
+            padding: 6px 14px;
+            font-weight: 700;
+            font-size: 15px
+        }
+
+        .mess {
+            font-size: 17px;
+            margin: 0 0 16px;
+            color: #e3ebf3
+        }
+
+        .ps {
+            background: #3a3f4b;
+            border-radius: 18px 18px 18px 4px;
+            padding: 12px 16px;
+            text-align: left;
+            font-weight: 700;
+            margin: 0 0 12px
+        }
+
+        .ps b {
+            display: block;
+            font-size: 13px;
+            color: #b9c2cf
+        }
+
+        #title {
+            background: rgba(8, 19, 31, .55);
+            border-radius: 16px;
+            padding: 14px;
+            margin: 6px 0 20px
+        }
+
+        #title strong {
+            display: block;
+            font-family: "Archivo Black";
+            font-size: 24px;
+            color: var(--gold)
+        }
+
+        #title span {
+            color: var(--mute);
+            font-size: 15px
+        }
+
+        .acts {
+            display: grid;
+            gap: 10px
+        }
+
+        .hint {
+            font-size: 13px;
+            color: var(--mute);
+            margin-top: 16px
+        }
+    </style>
+    <section id="card" aria-live="polite">
+        <canvas id="sparks" aria-hidden="true"></canvas>
+        <div class="ticker" id="ticker"></div>
+        <div class="col">
+            <div id="cardPic"></div>
+            <p id="hello"></p>
+            <div class="big" id="year" role="button" tabindex="0" aria-label="Toucher 5 fois pour un secret">2027</div>
+            <div><span id="tapHint">Touche-moi 5 fois</span></div>
+            <p class="sub2">Joyeuses fêtes et bonne année !</p>
+            <div class="from"><span>Chronometal</span><span>ELP Ouverture</span><span>ETP Bâtiment</span></div>
+            <p class="mess" id="mess"></p>
+            <div id="pss"></div>
+            <div id="title"></div>
+            <div class="acts">
+                <button class="b-hot" id="more">Encore des étincelles</button>
+                <button class="b-ghost" id="replay">Rejouer</button>
+            </div>
+        </div>
+    </section>
+
+    <div id="unlock" class="hide">
+        <div><b>SECRET DÉBLOQUÉ</b><span>Mode soirée Chronometal</span></div>
+    </div>
+    <button id="stopParty" class="hide">Arrêter la fête</button>
+    <script>
+        {
+            /* =================== À PERSONNALISER =================== */
+            /* Les personnages. Pour mettre une vraie photo : dépose par ex. melain.jpg à côté de index.html et écris photo:"melain.jpg".
+               La photo remplace la tête du personnage dessiné. */
+            const PEOPLE = {
+                melain: { nom: "Melain", photo: "", skin: "#d9a066", hair: "#2b1a10", shirt: "#ff6ec7" },
+                guillaume: { nom: "Guillaume", photo: "", skin: "#f1c27d", hair: "#6b4a2b", shirt: "#24476d" },
+                emeric: { nom: "Emeric", photo: "", skin: "#e0ac69", hair: "#1a1a1a", shirt: "#2fbf71" }
+            };
+            /* Notifications de pression pendant les étapes (qui, message) */
+            const PRESSURE = [
+                ["guillaume", "Alors {n}, ça avance ?"],
+                ["emeric", "Le client attend. Il a déjà rappelé deux fois."],
+                ["guillaume", "Je compte sur toi. Enfin… on n'a pas trop le choix."],
+                ["emeric", "Tu peux aller plus vite ? Je regarde le chrono."],
+                ["melain", "Courage ! (envoyé depuis un transat 🌴)"],
+                ["guillaume", "Petit rappel : c'est ce soir. CE SOIR."],
+                ["emeric", "J'ai dit au client que c'était fini. Ne me fais pas mentir."],
+                ["guillaume", "Tu vois le gros bouton rouge ? Appuie pas trop fort."],
+                ["emeric", "Et le mot de passe, tu mets pas « 1234 » hein ?"]
+            ];
+            /* Quiz cybersécurité de l'étape 2 : 3 questions tirées au hasard. Bonne réponse en premier, t = petite explication */
+            const CYBER = [
+                { q: "Tu crées ton compte sur chronometal.com. Quel mot de passe tu choisis ?", r: ["Ch4ise!Rouge-Soudure27", "chronometal2027", "123456", "{n}"], t: "Long, mélangé, impossible à deviner. Jamais ton prénom ni le nom de la boîte." },
+                { q: "Mail reçu : « Votre colis est bloqué, cliquez ici et payez 1,99 € ». Tu fais quoi ?", r: ["Je supprime, c'est une arnaque", "Je clique, ce n'est que 1,99 €", "Je le transfère à toute l'équipe", "Je réponds pour avoir des détails"], t: "C'est du hameçonnage : un faux message pour voler ta carte bancaire." },
+                { q: "Emeric t'écrit depuis une adresse inconnue : « Achète vite 500 € de cartes cadeaux, je te rembourse ».", r: ["Je l'appelle sur son numéro habituel pour vérifier", "J'achète, c'est Emeric quand même", "J'envoie les codes par mail", "J'en achète pour 1 000 €, au cas où"], t: "Arnaque classique au faux chef. On vérifie toujours par un autre moyen." },
+                { q: "Une clé USB traîne sur le parking, étiquetée « Salaires 2027 ».", r: ["Je la donne au service info sans la brancher", "Je la branche pour voir", "Je la branche sur le serveur", "Je la garde, on sait jamais"], t: "Une clé trouvée peut contenir un virus. La curiosité, c'est le piège." },
+                { q: "Tu pars prendre un café et tu laisses ton ordinateur.", r: ["Je verrouille l'écran (touche Windows + L)", "Rien, je reviens vite", "Je colle mon mot de passe sur l'écran", "Je demande au grille-pain de surveiller"], t: "Deux secondes pour verrouiller, et personne ne joue avec ta session." },
+                { q: "Où ranger tes mots de passe ?", r: ["Dans un gestionnaire de mots de passe", "Sur un post-it sous le clavier", "Dans « motsdepasse.txt » sur le bureau", "Dans le groupe WhatsApp de l'équipe"], t: "Un gestionnaire retient tout à ta place, en sécurité." },
+                { q: "Le site propose la double authentification (un code reçu par SMS en plus du mot de passe).", r: ["Je l'active, c'est une protection en plus", "Je la désactive, c'est pénible", "C'est sûrement un virus", "C'est de la pub"], t: "Même si on vole ton mot de passe, sans le code on ne rentre pas." },
+                { q: "Ton ordinateur propose une mise à jour de sécurité.", r: ["Je l'installe rapidement", "Je repousse à 2030", "Je débranche l'ordinateur", "Je refuse, tout marche bien comme ça"], t: "Les mises à jour bouchent les trous que les pirates utilisent." },
+                { q: "Melain veut se connecter au serveur depuis le Wi-Fi gratuit « Bahamas_Free » de la plage.", r: ["Mieux vaut éviter, ou passer par un VPN", "Aucun souci, c'est gratuit", "Oui, et il partage son mot de passe pour aller plus vite", "Oui, s'il met de la crème solaire"], t: "Un Wi-Fi public, tout le monde peut écouter. Prudence." }
+            ];
+            const OUPS = [["emeric", "J'ai vu ça."], ["guillaume", "…sérieusement ?"], ["emeric", "Je note. Pour l'entretien annuel."], ["guillaume", "On va dire que j'ai rien vu."]];
+            const TICKER = ["Psst… touche 5 fois le 2027 pour débloquer le secret", "{n} a sauvé chronometal.com", "Melain est toujours aux Bahamas", "Guillaume a validé le budget confettis", "Emeric a arrêté de regarder le chrono", "Le grille-pain va bien, merci", "Joyeuses fêtes de la part de Chronometal, ELP Ouverture et ETP Bâtiment"];
+            const STORY = [
+                { scene: "factory", t: "Le nouveau site de Chronometal doit être en ligne ce soir." },
+                { scene: "beach", t: "Problème : Melain, le seul qui sait faire, est en vacances aux Bahamas." },
+                { scene: "angry", t: "Guillaume, le responsable de Chronometal, veut SON site. Ce soir. Pas demain." },
+                { scene: "hero", t: "Il ne reste qu'une personne pour sauver la situation : {n}." }
+            ];
+            const MESSAGE = "Merci pour cette année passée ensemble, à l'atelier comme au bureau. Que 2027 t'apporte des chantiers qui roulent, des délais tenus (si, si), des clients ravis et zéro croissant sur le site.";
+            const PS = [["guillaume", "Bon. Le site a survécu, moi aussi. Bravo quand même, et passe de bonnes fêtes ! Allez Kadaiiiii!!"], ["emeric", "Le client a rappelé : il adore le site. Bonnes fêtes à toi !"], ["melain", "Depuis les Bahamas : j'ai tout suivi. Je reviens en 2027, promis !"]];
+            const SMS = [
+                ["emeric", "Le site affiche n'importe quoi. C'est normal ??"],
+                ["Client de Lyon", "Pourquoi votre site vend des croissants ??"],
+                ["melain", "Je vois des erreurs partout d'ici. Débrouille-toi 🍹"],
+                ["emeric", "LE CLIENT EST EN LIGNE. LÀ. MAINTENANT."],
+                ["Compta", "J'ai cliqué sur un truc, tout est devenu rose"],
+                ["guillaume", "{n}. Décroche."]
+            ];
+            const CALL = ["{n} ?!", "C'est quoi ces CROISSANTS sur MON site ?!", "Et pourquoi il y a la photo de Melain en maillot en page d'accueil ?!", "Le serveur part en morceaux. Rattrape tout. VITE !"];
+            /* Énigmes : bonne réponse en premier, mélangées à l'affichage */
+            const RIDDLES = [
+                { q: "Un boulon et un écrou coûtent 1,10 € au total. Le boulon coûte 1 € de plus que l'écrou. Combien coûte l'écrou ?", r: ["0,05 €", "0,10 €", "1 €", "0,01 €"] },
+                { q: "5 soudeurs font 5 soudures en 5 minutes. Combien de minutes pour que 100 soudeurs fassent 100 soudures ?", r: ["5", "100", "20", "1"] },
+                { q: "Suite logique : 2, 6, 12, 20, 30… ?", r: ["42", "40", "36", "45"] },
+                { q: "On coupe une tôle de 2 m en morceaux de 25 cm. Combien de coups de cisaille ?", r: ["7", "8", "9", "6"] },
+                { q: "Code du serveur (2 chiffres) : les dizaines valent le double des unités, et la somme fait 9.", r: ["63", "36", "84", "42"] },
+                { q: "La rouille double de surface chaque jour et couvre toute la tôle en 30 jours. Quand en couvrait-elle la moitié ?", r: ["Jour 29", "Jour 15", "Jour 20", "Jour 28"] },
+                { q: "Trouve l'intrus : 3, 5, 7, 9, 11", r: ["9", "3", "7", "11"] },
+                { q: "Un code à 4 chiffres (de 0000 à 9999). Combien de combinaisons possibles ?", r: ["10 000", "9 999", "1 000", "4 096"] },
+                { q: "Combien de fois écrit-on le chiffre 1 en comptant de 1 à 20 ?", r: ["12", "11", "10", "2"] },
+                { q: "Le four passe de 20 °C à 180 °C en 8 minutes, à vitesse constante. Combien de degrés par minute ?", r: ["20", "22,5", "18", "160"] },
+                { q: "Melain dort 8 h par nuit aux Bahamas. En 2 semaines de vacances, combien de jours entiers a-t-il dormi ?", r: ["4 jours et 16 h", "2 jours", "6 jours", "3 jours et 8 h"] },
+                { q: "Guillaume a 3 fois l'âge de son stagiaire. Dans 10 ans, il n'aura plus que 2 fois son âge. Quel âge a le stagiaire ?", r: ["10 ans", "15 ans", "20 ans", "5 ans"] }
+            ];
+            /* ======================================================= */
+
+            const $ = i => document.getElementById(i), body = document.body;
+            let timers = []; const T = (f, ms) => { const t = setTimeout(f, ms); timers.push(t); return t };
+            const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]] } return a };
+            const toast = (t, bad) => { const e = $('toast'); e.textContent = t; e.classList.toggle('bad', !!bad); e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2400) };
+            const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            let NAME = ''; const N = s => s.replaceAll('{n}', NAME || 'Toi');
+
+            /* ---------- personnages dessinés ---------- */
+            let uid = 0;
+            function person(p, x, y, s, mood, opt = {}) {
+                const id = 'h' + (uid++); let head;
+                if (p.photo) { head = '<clipPath id="' + id + '"><circle cx="0" cy="-58" r="26"/></clipPath><circle cx="0" cy="-58" r="28" fill="#fff"/><image href="' + esc(p.photo) + '" x="-26" y="-84" width="52" height="52" preserveAspectRatio="xMidYMid slice" clip-path="url(#' + id + ')"/>' }
+                else {
+                    const eyes = mood === 'angry' ? '<path d="M-14 -66l10 4M14 -66l-10 4" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round"/><circle cx="-9" cy="-58" r="3" fill="#1a1a1a"/><circle cx="9" cy="-58" r="3" fill="#1a1a1a"/>' : '<circle cx="-9" cy="-60" r="3" fill="#1a1a1a"/><circle cx="9" cy="-60" r="3" fill="#1a1a1a"/>';
+                    const mouth = mood === 'angry' ? '<path d="M-9 -42q9-8 18 0" stroke="#1a1a1a" stroke-width="3" fill="#7a1020"/>' : mood === 'worried' ? '<ellipse cx="0" cy="-44" rx="5" ry="6" fill="#1a1a1a"/>' : '<path d="M-10 -47q10 10 20 0" stroke="#1a1a1a" stroke-width="3" fill="none" stroke-linecap="round"/>';
+                    const cheeks = mood === 'angry' ? '<circle cx="-17" cy="-50" r="5" fill="#ff3b4e" opacity=".6"/><circle cx="17" cy="-50" r="5" fill="#ff3b4e" opacity=".6"/>' : '';
+                    head = '<circle cx="0" cy="-58" r="26" fill="' + (mood === 'angry' ? '#f08a7a' : p.skin) + '"/><path d="M-26 -62q4-26 26-26t26 26q-8-12-26-12t-26 12z" fill="' + p.hair + '"/>' + eyes + mouth + cheeks;
+                }
+                const glasses = opt.glasses ? '<rect x="-21" y="-66" width="17" height="11" rx="4" fill="#111"/><rect x="4" y="-66" width="17" height="11" rx="4" fill="#111"/><path d="M-4 -61h8" stroke="#111" stroke-width="3"/>' : '';
+                const hat = opt.hat ? '<path d="M-30 -74q30-40 60 0z" fill="#ffc93c"/><rect x="-34" y="-76" width="68" height="7" rx="3" fill="#e0a800"/>' : '';
+                const armR = opt.armUp ? '<path d="M26 -20l22 -34" stroke="' + p.shirt + '" stroke-width="12" stroke-linecap="round"/><circle cx="50" cy="-57" r="7" fill="' + p.skin + '"/>' : '<path d="M26 -20l14 26" stroke="' + p.shirt + '" stroke-width="12" stroke-linecap="round"/>';
+                const drink = opt.drink ? '<path d="M44 -82h16l-8 14z" fill="#7fe3ff" stroke="#fff" stroke-width="2"/><path d="M52 -68v10" stroke="#fff" stroke-width="2"/><circle cx="58" cy="-82" r="3" fill="#ff3b4e"/><path d="M54 -82l6-10" stroke="#ffc93c" stroke-width="2"/>' : '';
+                const fists = opt.fists ? '<path d="M-26 -20l-20 -26M26 -20l20 -26" stroke="' + p.shirt + '" stroke-width="12" stroke-linecap="round"/><circle cx="-48" cy="-49" r="8" fill="' + p.skin + '"/><circle cx="48" cy="-49" r="8" fill="' + p.skin + '"/>' : '';
+                const arms = opt.fists ? fists : '<path d="M-26 -20l-14 26" stroke="' + p.shirt + '" stroke-width="12" stroke-linecap="round"/>' + armR;
+                return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><path d="M-28 30v-48q0-14 14-14h28q14 0 14 14v48z" fill="' + p.shirt + '"/>' + arms + drink + head + glasses + hat + '</g>';
+            }
+            const tag = (x, y, t, c = '#ffc93c') => '<g><rect x="' + (x - 4) + '" y="' + (y - 20) + '" width="' + (t.length * 9.6 + 12) + '" height="28" rx="6" fill="' + c + '"/><text x="' + (x + 2) + '" y="' + y + '" font-family="Archivo Black" font-size="16" fill="#12263b">' + esc(t) + '</text></g>';
+            const hero = { skin: "#e8b98a", hair: "#3a2a1a", shirt: "#ff5a1f", photo: "" };
+            const SCENES = {
+                factory: () => '<svg viewBox="0 0 360 240"><rect width="360" height="240" fill="#1d2f47"/><circle cx="300" cy="44" r="20" fill="#f2f6fa"/><circle cx="292" cy="38" r="20" fill="#1d2f47"/><rect x="30" y="90" width="300" height="150" fill="#2b4466"/><path d="M30 90l50-36 50 36 50-36 50 36 50-36 50 36z" fill="#36557d"/><rect x="70" y="112" width="220" height="34" rx="4" fill="#12263b"/><text x="180" y="136" text-anchor="middle" font-family="Archivo Black" font-size="22" fill="#fff">CHRONO<tspan fill="#ff5a1f">METAL</tspan></text><rect x="150" y="170" width="60" height="70" fill="#12263b"/><g fill="#ffc93c"><circle cx="196" cy="186" r="3"/><circle cx="206" cy="180" r="2"/><circle cx="186" cy="178" r="2"/></g><rect x="60" y="166" width="66" height="46" rx="4" fill="#e9eef3"/><rect x="64" y="170" width="58" height="34" fill="#cfd8e1"/><text x="93" y="190" text-anchor="middle" font-size="8" font-weight="700" fill="#55687a">en construction</text><rect x="236" y="160" width="70" height="40" rx="20" fill="#ff3b4e"/><text x="271" y="186" text-anchor="middle" font-family="Archivo Black" font-size="15" fill="#fff">17:00</text></svg>',
+                beach: () => '<svg viewBox="0 0 360 240"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fc1ff"/><stop offset="1" stop-color="#b8ecff"/></linearGradient></defs><rect width="360" height="240" fill="url(#sk)"/><circle cx="300" cy="50" r="26" fill="#ffd34d"/><rect y="140" width="360" height="40" fill="#17a2d6"/><path d="M0 150q30-8 60 0t60 0 60 0 60 0 60 0 60 0" stroke="#fff" stroke-width="3" fill="none" opacity=".6"/><rect y="176" width="360" height="64" fill="#ffe08a"/><path d="M60 230V110" stroke="#8a5a2b" stroke-width="8"/><path d="M60 110c-20-14-44-10-50 0M60 110c14-22 40-22 48-6M60 110c-6-22-26-30-36-26M60 110c10-22 30-26 40-20" stroke="#2fbf71" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M150 214l70-22 70 22" stroke="#fff" stroke-width="6" fill="none"/><rect x="160" y="196" width="120" height="10" rx="5" fill="#ff5a1f"/>' + person(PEOPLE.melain, 215, 200, 1, 'happy', { glasses: 1, armUp: 1, drink: 1 }) + tag(14, 32, PEOPLE.melain.nom + ' · Bahamas') + '</svg>',
+                angry: () => '<svg viewBox="0 0 360 240"><rect width="360" height="240" fill="#a3122a"/><g stroke="#ff6b7a" stroke-width="10" opacity=".35"><path d="M180 120L0 0M180 120L360 0M180 120L0 240M180 120L360 240M180 120L180 0M180 120L0 120M180 120L360 120"/></g><rect x="40" y="188" width="280" height="52" fill="#5c0711"/><g fill="#fff" opacity=".85"><path d="M150 40q-6-14 4-20t12 4q8-10 16 0t-2 18z"/><path d="M200 34q-4-14 6-18t10 6q8-6 14 2t-6 16z"/></g>' + person(PEOPLE.guillaume, 180, 200, 1.15, 'angry', { fists: 1 }) + '<g transform="rotate(-8 290 70)"><rect x="236" y="48" width="112" height="44" rx="10" fill="#fff"/><text x="292" y="78" text-anchor="middle" font-family="Archivo Black" font-size="20" fill="#a3122a">LE SITE !!!</text></g>' + tag(14, 32, PEOPLE.guillaume.nom + ' · le responsable') + '</svg>',
+                hero: () => '<svg viewBox="0 0 360 240"><rect width="360" height="240" fill="#12263b"/><circle cx="180" cy="130" r="120" fill="#ff5a1f" opacity=".18"/><circle cx="180" cy="130" r="80" fill="#ff5a1f" opacity=".2"/><rect x="40" y="200" width="280" height="40" fill="#1b3553"/>' + person(hero, 180, 196, 1.15, 'worried', { hat: 1 }) + '<rect x="208" y="150" width="62" height="40" rx="4" fill="#cfd8e1"/><rect x="212" y="154" width="54" height="28" fill="#12263b"/><text x="239" y="173" text-anchor="middle" font-size="10" font-weight="700" fill="#2fbf71">&gt; prod_</text>' + tag(14, 32, N('{n} · le héros malgré lui'), '#2fbf71') + '</svg>',
+                party: () => '<svg viewBox="0 0 360 240"><rect width="360" height="240" fill="#203a58"/><g fill="#ffc93c"><circle cx="40" cy="30" r="3"/><circle cx="90" cy="60" r="2"/><circle cx="320" cy="40" r="3"/><circle cx="270" cy="20" r="2"/><circle cx="200" cy="34" r="2"/></g><path d="M0 170q90-30 180 0t180 0v70H0z" fill="#ffe08a"/><path d="M40 230V130" stroke="#8a5a2b" stroke-width="7"/><path d="M40 130c-16-12-36-8-40 0M40 130c12-18 32-18 40-4" stroke="#2fbf71" stroke-width="8" fill="none" stroke-linecap="round"/>' + person(PEOPLE.melain, 70, 205, .8, 'happy', { glasses: 1, armUp: 1, drink: 1 }) + person(hero, 150, 205, .8, 'happy', { hat: 1, armUp: 1 }) + person(PEOPLE.guillaume, 225, 205, .8, 'happy', { armUp: 1 }) + person(PEOPLE.emeric, 300, 205, .8, 'happy', { armUp: 1 }) + '<text x="180" y="60" text-anchor="middle" font-family="Archivo Black" font-size="26" fill="#fff">' + (won ? 'Site en ligne !' : 'Bonnes fêtes quand même !') + '</text></svg>'
+            };
+            SCENES.dance = () => {
+                let rays = ''; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; rays += '<path d="M180 34L' + (180 + Math.cos(a) * 400).toFixed(0) + ' ' + (34 + Math.sin(a) * 400).toFixed(0) + 'L' + (180 + Math.cos(a + .12) * 400).toFixed(0) + ' ' + (34 + Math.sin(a + .12) * 400).toFixed(0) + 'z" fill="' + ['#ff3b4e', '#ffc93c', '#2fbf71', '#2f7bff'][i % 4] + '" opacity=".22"/>' }
+                let tiles = ''; for (let y = -14; y < 16; y += 6)for (let x = -14; x < 16; x += 6)if (x * x + y * y < 200) tiles += '<rect x="' + (180 + x) + '" y="' + (34 + y) + '" width="5" height="5" fill="' + ((x + y) % 12 ? '#dfe6ec' : '#fff') + '"/>';
+                const dz = (c, svg) => '<g class="dz ' + c + '">' + svg + '</g>';
+                return '<svg viewBox="0 0 360 240"><rect width="360" height="240" fill="#1a0f2e"/><g class="rays">' + rays + '</g><path d="M180 0v18" stroke="#aaa" stroke-width="2"/><circle cx="180" cy="34" r="16" fill="#8e9ba7"/>' + tiles + '<rect y="200" width="360" height="40" fill="#2b1a44"/><g fill="#ff6ec7" opacity=".5"><rect x="0" y="200" width="60" height="40"/><rect x="120" y="200" width="60" height="40"/><rect x="240" y="200" width="60" height="40"/></g>'
+                    + dz('', person(PEOPLE.melain, 60, 205, .8, 'happy', { glasses: 1, armUp: 1, drink: 1 })) + dz('b', person(hero, 140, 205, .8, 'happy', { hat: 1, armUp: 1 })) + dz('c', person(PEOPLE.guillaume, 220, 205, .8, 'happy', { fists: 1 })) + dz('b', person(PEOPLE.emeric, 300, 205, .8, 'happy', { armUp: 1 }))
+                    + '<text x="180" y="96" text-anchor="middle" font-family="Archivo Black" font-size="24" fill="#fff">SOIRÉE CHRONOMETAL</text></svg>'
+            };
+            const face = p => '<svg viewBox="-40 -100 80 80">' + person(p, 0, 0, 1, 'angry') + '</svg>';
+
+            /* ---------- son ---------- */
+            let ac = null, muted = false;
+            const A = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)() } catch (e) { } } return ac };
+            let master = null; const OUT = () => { if (!master) { master = ac.createGain(); master.connect(ac.destination) } return master };
+            function tone(f, d = .15, type = 'square', v = .08, t0 = 0) { const c = A(); if (!c || muted) return; const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + t0; o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(OUT()); o.start(t); o.stop(t + d + .02); return o }
+            function noise(d = .3, v = .25, hp = 800) { const c = A(); if (!c || muted) return; const b = c.createBuffer(1, c.sampleRate * d, c.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++)x[i] = (Math.random() * 2 - 1) * (1 - i / x.length); const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); f.type = 'highpass'; f.frequency.value = hp; g.gain.value = v; s.buffer = b; s.connect(f).connect(g).connect(OUT()); s.start() }
+            function siren(d = 2) { const c = A(); if (!c || muted) return; const o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.type = 'sawtooth'; for (let i = 0; i < d / .4; i++) { o.frequency.setValueAtTime(600, t + i * .4); o.frequency.linearRampToValueAtTime(1050, t + i * .4 + .2); o.frequency.linearRampToValueAtTime(600, t + i * .4 + .4) } g.gain.setValueAtTime(.06, t); g.gain.linearRampToValueAtTime(0, t + d); o.connect(g).connect(OUT()); o.start(t); o.stop(t + d) }
+            const good = () => { tone(660, .1, 'triangle', .12); tone(990, .15, 'triangle', .1, .08) };
+            const buzz = () => { tone(110, .4, 'sawtooth', .13); tone(116, .4, 'square', .06) };
+            const boom = () => { noise(1, .7, 40); tone(50, 1, 'sine', .4) };
+            const ding = () => { tone(1320, .12, 'sine', .1); tone(1760, .2, 'sine', .08, .1) };
+            const whoosh = () => noise(.35, .12, 1200);
+            const ringOnce = () => { for (let i = 0; i < 2; i++) { tone(440, .35, 'sine', .09, i * .45); tone(480, .35, 'sine', .09, i * .45) } navigator.vibrate?.([400, 200, 400]) };
+            const sad = () => [392, 370, 349, 330].forEach((f, i) => tone(f, .4, 'triangle', .12, i * .35));
+            function jingle() { const n = [659, 659, 659, 0, 659, 659, 659, 0, 659, 784, 523, 587, 659]; n.forEach((f, i) => f && tone(f, .22, 'triangle', .12, i * .16));[523, 659, 784].forEach(f => tone(f, 1.2, 'sine', .05, n.length * .16)) }
+            $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? 'Son coupé' : 'Son activé'; $('mute').setAttribute('aria-pressed', muted) };
+            function fail(txt) { $('flashTxt').textContent = txt || 'RATÉ'; const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); buzz(); navigator.vibrate?.(180); if (pressOn && Math.random() < .6) T(() => sms(...OUPS[Math.floor(Math.random() * OUPS.length)]), 700) }
+            function shake() { body.classList.remove('shake'); void body.offsetWidth; body.classList.add('shake') }
+            function sms(who, txt) {
+                const p = PEOPLE[who]; const d = document.createElement('div'); d.className = 'sms';
+                const av = document.createElement('div'); av.className = 'av'; av.innerHTML = p ? '<svg viewBox="-40 -100 80 80">' + person(p, 0, 0, 1, 'happy') + '</svg>' : '<svg viewBox="0 0 40 40"><rect width="40" height="40" fill="#8fa3b6"/><text x="20" y="27" text-anchor="middle" font-family="Archivo Black" font-size="18" fill="#fff">' + esc(who[0]) + '</text></svg>';
+                const w = document.createElement('div'); const b = document.createElement('b'); b.textContent = p ? p.nom : who; const em = document.createElement('em'); em.textContent = "à l'instant"; b.append(em); w.append(b, N(txt));
+                d.append(av, w); $('sms').prepend(d); ding(); navigator.vibrate?.(60); T(() => d.remove(), 4200); while ($('sms').children.length > 3) $('sms').lastChild.remove()
+            }
+            let pIv = 0, pI = 0, pressOn = false;
+            function startPressure() { if (pressOn) return; pressOn = true; pI = 0; T(() => sms(...PRESSURE[pI++ % PRESSURE.length]), 2500); pIv = setInterval(() => sms(...PRESSURE[pI++ % PRESSURE.length]), 6000); timers.push(pIv) }
+            function stopPressure() { pressOn = false; clearInterval(pIv) }
+
+            let t0 = 0, errors = 0, score = 0; const secs = () => Math.round((Date.now() - t0) / 1000);
+            const SECS = ['intro', 'story', 's1', 's2', 's3', 'sg', 's4', 'res'];
+            function show(id) { SECS.forEach(s => $(s).classList.toggle('hide', s !== id)); $('card').classList.remove('on'); window.scrollTo(0, 0) }
+
+            /* ---------- histoire illustrée ---------- */
+            let si = 0, typeIv = 0;
+            function initStory() { show('story'); si = 0; $('dots').innerHTML = STORY.map(() => '<i></i>').join(''); panel() }
+            function panel() {
+                const s = STORY[si], f = $('frame'); f.innerHTML = SCENES[s.scene](); f.classList.remove('in'); void f.offsetWidth; f.classList.add('in'); whoosh();
+                [...$('dots').children].forEach((d, i) => d.classList.toggle('on', i <= si));
+                if (s.scene === 'angry') { siren(1); shake() } if (s.scene === 'beach') tone(523, .3, 'sine', .08);
+                const txt = N(s.t); let k = 0; clearInterval(typeIv); $('cap').textContent = '';
+                typeIv = setInterval(() => { k++; $('cap').textContent = txt.slice(0, k); if (k % 3 === 0) tone(900, .02, 'square', .02); if (k >= txt.length) clearInterval(typeIv) }, 28); timers.push(typeIv);
+                $('next').textContent = si === STORY.length - 1 ? "C'est parti" : 'Suite';
+            }
+            $('next').onclick = () => { if (si < STORY.length - 1) { si++; panel() } else { clearInterval(typeIv); initS1() } };
+            $('skip').onclick = () => { clearInterval(typeIv); initS1() };
+
+            /* ---------- glisser-déposer + toucher ---------- */
+            let drop = null, sel = null, auto = null;
+            function selItem(el) { if (sel) sel.classList.remove('sel'); sel = el; if (el) { el.classList.add('sel'); tone(520, .05, 'square', .04) } }
+            document.addEventListener('pointerdown', e => {
+                const el = e.target.closest('.drag'); if (!el) return; e.preventDefault();
+                const sx = e.clientX, sy = e.clientY; let g = null; el.setPointerCapture(e.pointerId);
+                const over = ev => document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-drop]');
+                const mv = ev => {
+                    if (!g && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 8) { g = el.cloneNode(true); g.id = 'ghost'; g.style.width = el.offsetWidth + 'px'; body.appendChild(g) }
+                    if (g) { g.style.left = ev.clientX + 'px'; g.style.top = ev.clientY + 'px'; document.querySelectorAll('.ready').forEach(x => x.classList.remove('ready')); over(ev)?.classList.add('ready') }
+                };
+                const up = ev => {
+                    el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); document.querySelectorAll('.ready').forEach(x => x.classList.remove('ready'));
+                    if (g) { g.remove(); const t = over(ev); if (t && drop) drop(el, t); selItem(null) } else selItem(sel === el ? null : el)
+                };
+                el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+            });
+            document.addEventListener('click', e => { const t = e.target.closest('[data-drop]'); if (!t || !drop || t.classList.contains('full')) return; const it = sel || auto; if (!it) { toast("Touche d'abord un bloc, puis sa case"); return } drop(it, t); selItem(null) });
+
+            /* ---------- 1. monter le site ---------- */
+            const BLOCKS = {
+                logo: { n: "CHRONOMETAL", h: '<div class="p-logo">CHRONO<span>METAL</span></div>', ok: "Le logo en haut. Classique, efficace, comme une bonne équerre." },
+                menu: { n: "Le menu", h: '<div class="p-menu"><span>Accueil</span><span>Réalisations</span><span>Contact</span></div>', ok: "Le menu : c'est le panneau « sortie » du site." },
+                photo: { n: "Photo de l'atelier", h: '<div class="p-photo">Métallerie sur mesure</div>', ok: "Des étincelles. Les clients adorent les étincelles." },
+                foot: { n: "Téléphone et adresse", h: '<div class="p-foot">Contact · Téléphone · Adresse · © Chronometal</div>', ok: "Le pied de page. Personne ne le lit, mais il faut l'avoir." },
+                chat: { n: "Selfie de Melain à la plage" }
+            };
+            const WRONG = ["Le logo tout en bas ? Audacieux. Non.", "Ça rentre pas. Même au marteau.", "Presque ! Enfin… non, pas du tout.", "Melain aurait fait pareil. C'est pas un compliment."];
+            let placed = 0;
+            function initS1() {
+                show('s1'); placed = 0; startPressure();
+                document.querySelectorAll('#site1 .slot').forEach(s => { s.dataset.txt ??= s.innerHTML; s.classList.remove('full'); s.innerHTML = s.dataset.txt });
+                BLOCKS.chat.n = 'Selfie de ' + PEOPLE.melain.nom + ' à la plage';
+                $('tray1').innerHTML = shuffle(Object.keys(BLOCKS)).map(k => '<div class="chip drag" data-key="' + k + '">' + esc(BLOCKS[k].n) + '</div>').join('');
+                $('quip1').textContent = ''; auto = null;
+                drop = (el, t) => {
+                    const k = el.dataset.key; if (t.classList.contains('full')) return;
+                    if (k === 'chat') { fail('NON'); errors++; el.remove(); $('quip1').textContent = PEOPLE.melain.nom + " en maillot sur le site pro ? " + PEOPLE.guillaume.nom + " a dit non. Supprimé."; return }
+                    if (t.dataset.drop !== k) { fail(); errors++; el.classList.add('nope'); T(() => el.classList.remove('nope'), 350); $('quip1').textContent = WRONG[errors % WRONG.length].replace('Melain', PEOPLE.melain.nom); return }
+                    good(); t.classList.add('full'); t.innerHTML = BLOCKS[k].h; el.remove(); $('quip1').textContent = BLOCKS[k].ok;
+                    if (++placed === 4) T(initS2, 900)
+                };
+            }
+
+            /* ---------- 2. brancher l'adresse ---------- */
+            const PLUGS = [
+                { k: "ok", n: "Serveur Chronometal", s: "Chez OVH, propre, rangé, allumé", c: "#2fbf71" },
+                { k: "pain", n: "Serveur de la boulangerie", s: "Spécialité : croissant au beurre", c: "#ffc93c" },
+                { k: "toast", n: "Grille-pain de la salle de pause", s: "Il a le Wi-Fi. Personne ne sait pourquoi.", c: "#ff5a1f" }
+            ];
+            let cqList = [], cqI = 0, cqBusy = false;
+            function initS2() {
+                show('s2'); $('quip2').textContent = ''; $('s2t').textContent = '2. Sécurise le serveur';
+                $('cyber').classList.remove('hide'); $('plugBox').classList.add('hide'); drop = null; auto = null;
+                cqList = shuffle(CYBER).slice(0, 3); cqI = 0; askCyber();
+            }
+            function askCyber() {
+                const c = cqList[cqI]; cqBusy = false; $('cqN').textContent = 'Question ' + (cqI + 1) + ' sur 3';
+                $('cqDots').innerHTML = [0, 1, 2].map(i => '<i class="' + (i <= cqI ? 'on' : '') + '"></i>').join('');
+                $('cqQ').textContent = N(c.q); $('cqA').innerHTML = '';
+                shuffle(c.r.map((t, j) => ({ t: N(t), ok: j === 0 }))).forEach(o => { const b = document.createElement('button'); b.textContent = o.t; b.dataset.ok = o.ok ? 1 : 0; b.onclick = () => answerCyber(b, o.ok, c); $('cqA').append(b) });
+            }
+            function answerCyber(b, ok, c) {
+                if (cqBusy) return; cqBusy = true;
+                if (ok) { b.classList.add('right'); good(); $('quip2').textContent = 'Bien vu ! ' + c.t }
+                else { b.classList.add('wrong'); fail('PIRATÉ'); errors++; $('cqA').querySelector('[data-ok="1"]').classList.add('right'); $('quip2').textContent = 'Aïe. ' + c.t }
+                T(() => { cqI++; if (cqI < 3) askCyber(); else plugStep() }, ok ? 1700 : 2600);
+            }
+            function plugStep() {
+                $('cyber').classList.add('hide'); $('plugBox').classList.remove('hide'); $('s2t').textContent = "2. Branche l'adresse"; $('quip2').textContent = '';
+                tone(523, .12, 'triangle', .1); tone(784, .2, 'triangle', .1, .12);
+                $('plugs').innerHTML = shuffle(PLUGS).map(p => '<button class="plug" data-drop="' + p.k + '"><svg viewBox="0 0 40 40"><rect x="6" y="10" width="28" height="22" rx="6" fill="' + p.c + '"/><rect x="13" y="16" width="4" height="9" rx="2" fill="#12263b"/><rect x="23" y="16" width="4" height="9" rx="2" fill="#12263b"/></svg><span><b>' + p.n + '</b><small>' + p.s + '</small></span></button>').join('');
+                auto = $('dom');
+                drop = (el, t) => {
+                    const k = t.dataset.drop;
+                    if (k === 'pain') { fail(); errors++; $('quip2').textContent = "Les clients cherchent un garde-corps, ils tombent sur des chouquettes."; return }
+                    if (k === 'toast') { fail('CRAMÉ'); errors++; noise(.5, .3, 1500); $('quip2').textContent = "Le grille-pain a pris feu. Le site aussi. Encore."; return }
+                    good(); t.style.borderColor = 'var(--ok)'; $('quip2').textContent = "Branché. Trop facile. Beaucoup trop facile…"; drop = null; T(initS3, 1100)
+                };
+            }
+
+            /* ---------- 3. mise en prod + chaos ---------- */
+            function initS3() {
+                show('s3'); drop = null; auto = null;
+                const s = $('site3'); s.className = 'browser';
+                s.innerHTML = '<div class="url"><i></i><i></i><i></i><span>chronometal.com</span></div>' + ['logo', 'menu', 'photo', 'foot'].map(k => '<div class="slot full" data-k="' + k + '">' + BLOCKS[k].h + '</div>').join('');
+                $('prodBtn').classList.remove('hide'); $('depWrap').classList.add('hide'); $('depb').style.width = '0';
+                $('s3how').textContent = "Tout est prêt. " + PEOPLE.guillaume.nom + " attend. Il ne reste qu'à appuyer.";
+                $('cfP').textContent = "Mettre en prod sans " + PEOPLE.melain.nom + ", un 23 décembre à 17 h… c'est très courageux.";
+            }
+            $('prodBtn').onclick = () => { $('confirm').classList.remove('hide'); tone(700, .08) };
+            const goProd = () => { $('confirm').classList.add('hide'); chaos() };
+            $('cf1').onclick = goProd; $('cf2').onclick = goProd;
+            const LOGS = [
+                ["g", "[17:00:01] deploy chronometal.com → production"], ["g", "[17:00:01] upload 4 fichiers… ok"], ["w", "WARN  style.css : 404 Not Found"],
+                ["", "ERROR TypeError: Cannot read properties of undefined (reading 'croissant')"], ["", "    at renderAccueil (accueil.js:404:12)"], ["", "    at Plieuse.plier (atelier.js:90:7)"],
+                ["w", "WARN  température serveur : 87 °C"], ["", "FATAL connexion base de données perdue (ECONNRESET)"], ["", "ERROR 502 Bad Gateway — upstream a quitté le bâtiment"],
+                ["w", "WARN  Melain.exe ne répond pas (statut : en vacances)"], ["", "ERROR mémoire saturée : trop de cafés en cache"], ["", "nginx: worker process exited on signal 11"],
+                ["w", "WARN  température serveur : 104 °C"], ["", "FATAL disque 1 : secteur 2027 illisible"], ["", "ERROR boulangerie.fr a pris le contrôle du DNS"],
+                ["", "ERROR ERROR ERROR ERROR ERROR ERROR ERROR"], ["w", "WARN  température serveur : 131 °C"], ["", "PANIC kernel: le grille-pain a été détecté sur le réseau"],
+                ["", "Segmentation fault (core dumped)"], ["", "█▓▒░ ░▒▓█ ▓▒░█▓ ▒░█▓▒ ░█▓▒░"]
+            ];
+            function crackSvg() {
+                const W = innerWidth, H = innerHeight, cx = W * (.35 + Math.random() * .3), cy = H * (.3 + Math.random() * .3); let d = '';
+                for (let i = 0; i < 14; i++) {
+                    let a = i / 14 * Math.PI * 2 + Math.random() * .3, x = cx, y = cy; d += 'M' + x.toFixed(0) + ' ' + y.toFixed(0);
+                    const L = Math.max(W, H); for (let k = 0; k < 6; k++) {
+                        const r = L * (.06 + Math.random() * .12); a += (Math.random() - .5) * .5; x += Math.cos(a) * r; y += Math.sin(a) * r; d += 'L' + x.toFixed(0) + ' ' + y.toFixed(0);
+                        if (Math.random() < .35) { const b = a + (Math.random() < .5 ? 1 : -1) * (.6 + Math.random() * .6), bl = r * .7; d += 'M' + x.toFixed(0) + ' ' + y.toFixed(0) + 'l' + (Math.cos(b) * bl).toFixed(0) + ' ' + (Math.sin(b) * bl).toFixed(0) + 'M' + x.toFixed(0) + ' ' + y.toFixed(0) }
+                    }
+                }
+                let rings = ''; for (let r = 18; r < 90; r += 24) { let p = ''; for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI * 2, rr = r + (Math.random() - .5) * 10; p += (i ? 'L' : 'M') + (cx + Math.cos(a) * rr).toFixed(0) + ' ' + (cy + Math.sin(a) * rr).toFixed(0) } rings += '<path d="' + p + '" fill="none" stroke="#fff" stroke-width="1.2" opacity=".7"/>' }
+                return '<svg viewBox="0 0 ' + W + ' ' + H + '"><radialGradient id="cg" cx="' + cx + '" cy="' + cy + '" r="140" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><rect width="' + W + '" height="' + H + '" fill="url(#cg)"/><path d="' + d + '" fill="none" stroke="#000" stroke-width="3.5" opacity=".55"/><path d="' + d + '" fill="none" stroke="#fff" stroke-width="1.6"/>' + rings + '</svg>'
+            }
+            const glass = () => { noise(.5, .6, 2500); for (let i = 0; i < 8; i++)T(() => { tone(2500 + Math.random() * 3000, .05, 'triangle', .06); noise(.06, .3, 5000) }, 80 + i * 60) };
+            function chaos() {
+                stopPressure(); $('prodBtn').classList.add('hide'); $('depWrap').classList.remove('hide');
+                const s = $('site3'), dep = (p, t) => { $('depb').style.width = p + '%'; $('depT').textContent = t; tone(300 + p * 4, .08, 'square', .05) };
+                $('s3how').textContent = "Déploiement en cours. Ne touche à rien.";
+                dep(12, "Envoi des fichiers… 12 %"); T(() => dep(47, "Redémarrage du serveur… 47 %"), 700); T(() => dep(99, "Mise en ligne… 99 %"), 1400);
+                // 1. le CSS ne charge pas : site brut, comme en vrai
+                T(() => { tone(200, .3, 'sawtooth', .1); s.classList.add('raw'); $('depT').textContent = "style.css introuvable (erreur 404)"; $('s3how').textContent = "Euh… pourquoi le site ressemble à une page de 1998 ?"; sms(...SMS[0]) }, 2200);
+                // 2. le terminal crache des erreurs
+                T(() => {
+                    const t = $('term'); t.innerHTML = ''; t.classList.add('on'); siren(3);
+                    LOGS.forEach((l, i) => T(() => { const d = document.createElement('div'); d.className = l[0]; d.textContent = l[1]; t.append(d); t.scrollTop = t.scrollHeight; tone(l[0] ? 600 : 180, .03, 'square', .04); if (i === 8) shake() }, i * 110))
+                }, 3200);
+                T(() => sms(...SMS[1]), 4200);
+                // 3. le site part en croissants
+                T(() => {
+                    $('term').classList.remove('on'); s.classList.remove('raw'); s.classList.add('comic'); boom(); shake();
+                    s.querySelector('[data-k=logo] .p-logo').textContent = 'CHRONOMETAL · croissants artisanaux';
+                    s.querySelector('[data-k=menu] .p-menu').innerHTML = '<span>Accueil</span><span>Croissants</span><span>Chocolatines</span>';
+                    s.querySelector('[data-k=photo]').innerHTML = '<div class="vac">' + SCENES.beach() + '<b>' + esc(PEOPLE.melain.nom) + ' en maillot (photo privée)</b></div>';
+                    $('depT').textContent = "Visiteurs en ligne : 1 284"; $('s3how').textContent = "Les clients voient ÇA. En direct."; sms(...SMS[2])
+                }, 5800);
+                T(() => sms(...SMS[3]), 6600);
+                // 4. 502 Bad Gateway
+                T(() => {
+                    s.className = 'browser'; s.innerHTML = '<div class="url"><i></i><i></i><i></i><span>chronometal.com</span></div><div class="e502"><h3>502 Bad Gateway</h3><hr><div>nginx</div></div>'; noise(.3, .4, 300);
+                    let v = 1284; const iv = setInterval(() => { v = Math.max(0, Math.floor(v * .7 - 7)); $('depT').textContent = 'Visiteurs en ligne : ' + v.toLocaleString('fr-FR'); if (!v) clearInterval(iv) }, 120); timers.push(iv); sms(...SMS[4])
+                }, 7600);
+                // 5. glitch total puis l'écran se fissure
+                T(() => { body.classList.add('rgb'); $('glitch').classList.add('on'); noise(1, .35, 100); navigator.vibrate?.([80, 40, 80, 40, 80]) }, 8800);
+                T(() => { body.classList.remove('rgb'); $('glitch').classList.remove('on'); const c = $('crack'); c.innerHTML = crackSvg(); c.classList.add('on'); glass(); boom(); navigator.vibrate?.([30, 30, 300]); toast("Oups. Ça, c'est ton écran.", true) }, 9900);
+                T(() => { $('crack').classList.remove('on'); toast("Non, on rigole, ton écran va bien. Pas le site.") }, 11800);
+                T(() => sms(...SMS[5]), 12400);
+                T(incoming, 13400);
+            }
+
+            /* ---------- appel ---------- */
+            let ringIv = 0, declined = 0;
+            function incoming() {
+                $('avatar').innerHTML = face(PEOPLE.guillaume); $('callName').textContent = PEOPLE.guillaume.nom;
+                $('call').classList.remove('hide'); $('callBtns').classList.remove('hide'); $('bubbles').innerHTML = ''; $('callSub').textContent = 'appel mobile…';
+                ringOnce(); clearInterval(ringIv); ringIv = setInterval(ringOnce, 1600); timers.push(ringIv);
+            }
+            $('decline').onclick = () => {
+                clearInterval(ringIv); $('call').classList.add('hide'); declined++;
+                if (declined < 2) { toast(PEOPLE.guillaume.nom + " rappelle…", true); T(incoming, 1300) } else { toast(PEOPLE.guillaume.nom + " ne lâche jamais. Décroché d'office.", true); T(() => { incoming(); T(talk, 700) }, 1300) }
+            };
+            $('accept').onclick = talk;
+            function talk() {
+                clearInterval(ringIv); $('callBtns').classList.add('hide'); let s = 0; $('callSub').textContent = '00:00';
+                const iv = setInterval(() => { s++; $('callSub').textContent = '00:' + String(s).padStart(2, '0') }, 1000); timers.push(iv);
+                CALL.forEach((l, i) => T(() => { const b = document.createElement('div'); b.className = 'bub' + (i < 2 ? ' yell' : ''); b.textContent = N(l).replaceAll('Melain', PEOPLE.melain.nom); $('bubbles').append(b); tone(180 + Math.random() * 80, .12, 'sawtooth', .07); tone(160, .1, 'sawtooth', .05, .12); if (i < 2) shake() }, 500 + i * 1300));
+                T(() => { clearInterval(iv); $('callSub').textContent = 'Appel terminé'; tone(480, .2, 'sine', .08); T(() => { $('call').classList.add('hide'); initGame() }, 900) }, 500 + CALL.length * 1300 + 600);
+            }
+
+            /* ---------- mini-jeu : rattraper les pièces ---------- */
+            const IT = {
+                nut: { p: 1, l: 'Boulon', s: '<svg viewBox="0 0 40 40"><polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="#c6d0d9" stroke="#5d6b78" stroke-width="3"/><circle cx="20" cy="20" r="7" fill="#12263b"/></svg>' },
+                disk: { p: 2, l: 'Disque dur', s: '<svg viewBox="0 0 40 40"><rect x="6" y="4" width="28" height="32" rx="4" fill="#8e9ba7"/><circle cx="20" cy="18" r="9" fill="#dfe6ec"/><circle cx="20" cy="18" r="2.5" fill="#5d6b78"/><path d="M20 18l8 10" stroke="#ffc93c" stroke-width="3"/><rect x="10" y="30" width="20" height="3" fill="#2fbf71"/></svg>' },
+                gift: { p: 3, l: 'Cadeau', s: '<svg viewBox="0 0 40 40"><rect x="6" y="15" width="28" height="22" rx="2" fill="#ff3b4e"/><rect x="4" y="11" width="32" height="7" rx="2" fill="#ff6b7a"/><rect x="17" y="11" width="6" height="26" fill="#ffc93c"/><path d="M20 11c-4-8-12-6-9 0zM20 11c4-8 12-6 9 0z" fill="#ffc93c"/></svg>' },
+                drink: { p: -3, l: 'Cocktail de ' + PEOPLE.melain.nom, s: '<svg viewBox="0 0 40 40"><path d="M6 6h28L20 24z" fill="#7fe3ff" stroke="#fff" stroke-width="2"/><path d="M20 24v10M12 36h16" stroke="#fff" stroke-width="3"/><circle cx="30" cy="7" r="4" fill="#ff3b4e"/><path d="M26 6l6-6" stroke="#ffc93c" stroke-width="2"/></svg>' },
+                bad: { p: -2, l: 'Réclamation client', s: '<svg viewBox="0 0 40 40"><rect x="7" y="3" width="26" height="34" rx="2" fill="#fff"/><rect x="11" y="9" width="18" height="3" fill="#a9bccf"/><rect x="11" y="15" width="14" height="3" fill="#a9bccf"/><circle cx="26" cy="28" r="8" fill="#ff3b4e"/><rect x="25" y="22" width="2.5" height="7" fill="#fff"/><rect x="25" y="30.5" width="2.5" height="2.5" fill="#fff"/></svg>' }
+            };
+            let items = [], gLeft = 20, graf = 0, spIv = 0, gcIv = 0, playing = false; const zone = $('zone');
+            function initGame() {
+                show('sg'); score = 0; gLeft = 20; $('score').textContent = 0; $('time').textContent = 20; zone.innerHTML = ''; items = []; playing = true;
+                $('legend').innerHTML = Object.values(IT).map(i => '<span>' + i.s + esc(i.l) + ' ' + (i.p > 0 ? '+' : '') + i.p + '</span>').join('');
+                siren(1.2); spIv = setInterval(spawn, 400); timers.push(spIv); graf = requestAnimationFrame(tick);
+                gcIv = setInterval(() => { gLeft--; $('time').textContent = gLeft; if (gLeft <= 3 && gLeft > 0) tone(880, .1, 'square', .06); if (gLeft === 10) toast('Ça accélère !'); if (gLeft <= 0) endGame() }, 1000); timers.push(gcIv);
+            }
+            function spawn() {
+                const r = Math.random(), type = r < .34 ? 'nut' : r < .56 ? 'disk' : r < .72 ? 'gift' : r < .86 ? 'drink' : 'bad';
+                const b = document.createElement('button'); b.className = 'it'; b.innerHTML = IT[type].s; b.setAttribute('aria-label', IT[type].l);
+                const x = Math.random() * (zone.clientWidth - 64); b.style.left = x + 'px'; b.style.top = '-70px';
+                const it = { b, type, x, y: -70, vy: 1.8 + Math.random() * 2.2 + (20 - gLeft) * .16, rot: 0, vr: (Math.random() - .5) * 7 };
+                b.addEventListener('pointerdown', e => { e.preventDefault(); if (playing && !it.dead) hit(it) });
+                zone.appendChild(b); items.push(it);
+            }
+            function hit(it) {
+                const p = IT[it.type].p; score = Math.max(0, score + p); $('score').textContent = score;
+                const d = document.createElement('div'); d.className = 'pop'; d.textContent = (p > 0 ? '+' : '') + p; d.style.color = p > 0 ? '#ffc93c' : '#ff3b4e'; d.style.left = it.x + 'px'; d.style.top = it.y + 'px'; zone.appendChild(d); setTimeout(() => d.remove(), 800);
+                if (p < 0) { buzz(); navigator.vibrate?.(120); toast(it.type === 'drink' ? PEOPLE.melain.nom + " a renversé son cocktail sur le serveur !" : "Réclamation client ! Le commercial pleure.", true) } else { tone(600 + p * 200, .1, 'triangle', .12); tone(900 + p * 200, .1, 'triangle', .08, .06) }
+                it.b.remove(); it.dead = true;
+            }
+            function tick() {
+                const H = zone.clientHeight; for (const it of items) { if (it.dead) continue; it.y += it.vy; it.rot += it.vr; it.b.style.top = it.y + 'px'; it.b.style.transform = 'rotate(' + it.rot + 'deg)'; if (it.y > H) { it.b.remove(); it.dead = true } }
+                items = items.filter(i => !i.dead); if (playing) graf = requestAnimationFrame(tick)
+            }
+            function endGame() {
+                playing = false; clearInterval(spIv); clearInterval(gcIv); cancelAnimationFrame(graf);
+                toast(score + ' points ! Mais il reste un fusible…'); siren(1); T(initBomb, 1400)
+            }
+
+            /* ---------- bombe + énigme ---------- */
+            const COLS = ['#ff3b4e', '#2f7bff', '#2fbf71', '#ffc93c'];
+            let left = 30, bIv = 0, last = -1, over = false, won = false;
+            function initBomb() {
+                show('s4'); over = false;
+                let i; do { i = Math.floor(Math.random() * RIDDLES.length) } while (i === last && RIDDLES.length > 1); last = i;
+                const r = RIDDLES[i]; $('q').textContent = r.q;
+                const opts = shuffle(r.r.map((t, j) => ({ t, ok: j === 0 }))); $('wires').innerHTML = '';
+                opts.forEach((o, j) => {
+                    const b = document.createElement('button'); b.className = 'wire'; b.setAttribute('aria-label', 'Couper le câble : ' + o.t);
+                    b.innerHTML = '<svg viewBox="0 0 40 110" preserveAspectRatio="none"><path d="M20 0 C 4 26, 36 44, 20 54" stroke="' + COLS[j] + '" stroke-width="7" fill="none" stroke-linecap="round"/><g class="bot"><path d="M20 56 C 4 72, 36 92, 20 110" stroke="' + COLS[j] + '" stroke-width="7" fill="none" stroke-linecap="round"/></g></svg>';
+                    const sp = document.createElement('span'); sp.textContent = o.t; b.append(sp); b.onclick = () => cut(b, o.ok); $('wires').append(b)
+                });
+                left = 20; $('count').textContent = 20; $('count').classList.remove('low');
+                clearInterval(bIv); bIv = setInterval(() => {
+                    left--; $('count').textContent = Math.max(left, 0); if (left <= 7) $('count').classList.add('low');
+                    tone(left <= 5 ? 1200 : left <= 10 ? 950 : 700, .06, 'square', .05); if (left <= 5) tone(1200, .06, 'square', .05, .5); if (left <= 0) end(false)
+                }, 1000); timers.push(bIv);
+            }
+            function cut(b, ok) {
+                if (over) return; b.classList.add('cut'); b.disabled = true; noise(.08, .4, 4000);
+                if (ok) { end(true); return }
+                errors++; left = Math.max(0, left - 5); $('count').textContent = left; fail('−5 s'); shake(); toast("Mauvais câble ! Ça chauffe…", true); if (left <= 0) end(false)
+            }
+            function end(win) {
+                if (over) return; over = true; won = win; clearInterval(bIv); document.querySelectorAll('.wire').forEach(w => w.disabled = true);
+                const tot = secs();
+                T(() => {
+                    show('res'); $('res').classList.toggle('boom', !win);
+                    if (win) { $('resT').textContent = 'Désamorcé !'; $('resP').textContent = N("Le site est en ligne, le serveur respire, " + PEOPLE.guillaume.nom + " se calme. {n}, tu es officiellement développeur."); jingle() }
+                    else { boom(); shake(); navigator.vibrate?.([500, 100, 500]); $('resT').textContent = 'BOUM.'; $('resP').textContent = N("Tout a explosé. Le serveur, le site, et même le grille-pain. Mais {n}… on a quand même quelque chose pour toi."); T(sad, 900) }
+                    const ti = !win ? ["Stagiaire du déploiement", "Le site attendra 2027. Toi, tu as gagné des vacances, comme " + PEOPLE.melain.nom + "."] : score >= 40 && errors < 3 ? ["Chef de prod", "Plus fort que " + PEOPLE.melain.nom + ". On ne lui dira pas."] : score >= 20 ? ["Développeur confirmé", "Quelques étincelles, mais le boulot est fait."] : ["Apprenti soudeur du code", "Ça a chauffé, mais ça tient."];
+                    $('title').innerHTML = ''; const a = document.createElement('strong'); a.textContent = ti[0]; const p = document.createElement('span'); p.textContent = ti[1] + ' Score : ' + score + ' pts · erreurs : ' + errors + ' · temps : ' + tot + ' s.'; $('title').append(a, p);
+                }, win ? 500 : 300);
+            }
+            $('open').onclick = () => { $('toast').classList.remove('on'); $('res').classList.add('hide'); $('card').classList.add('on'); $('cardPic').innerHTML = SCENES.party(); fillTicker(); yc = 0; T(() => sms('emeric', 'Hoooopaaaaaa !!! 🎉'), 2200); $('tapHint').textContent = 'Touche-moi 5 fois'; window.scrollTo(0, 0); jingle(); burst(300); T(() => burst(220), 900); T(() => burst(220), 1800) };
+
+            /* ---------- carte ---------- */
+            $('mess').textContent = MESSAGE;
+            $('pss').innerHTML = ''; PS.forEach(([k, t]) => { const d = document.createElement('div'); d.className = 'ps'; const b = document.createElement('b'); b.textContent = 'Message de ' + PEOPLE[k].nom; d.append(b, t); $('pss').append(d) });
+            function fillTicker() { const t = TICKER.map(x => N(x)).join('   ★   ') + '   ★   '; const tk = $('ticker'); tk.innerHTML = ''; const d = document.createElement('div'); for (let i = 0; i < 2; i++) { const sp = document.createElement('span'); sp.textContent = t; d.append(sp) } tk.append(d) }
+            $('ticker').onclick = () => { $('year').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('year').classList.remove('tap'); void $('year').offsetWidth; $('year').classList.add('tap') };
+            let yc = 0, partyOn = false, pLoop = 0, confIv = 0, fwIv = 0, musicT = [];
+            const tapYear = () => {
+                if (partyOn) return; yc++; const y = $('year'); y.classList.remove('tap'); void y.offsetWidth; y.classList.add('tap'); tone(400 + yc * 120, .09, 'square', .07); navigator.vibrate?.(30);
+                $('tapHint').textContent = yc < 5 ? (5 - yc) + (5 - yc > 1 ? ' fois encore…' : ' fois encore !') : '…'; burst(30 * yc); if (yc >= 5) { yc = 0; party() }
+            };
+            $('year').onclick = tapYear; $('year').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapYear() } };
+            function partyMusic(t0 = 0) {
+                const c = A(); if (!c || muted) return 0; const b = .19, M = [[659, 1], [659, 1], [659, 2], [659, 1], [659, 1], [659, 2], [659, 1], [784, 1], [523, 1.5], [587, .5], [659, 4], [698, 1], [698, 1], [698, 1.5], [698, .5], [698, 1], [659, 1], [659, 1], [659, .5], [659, .5], [659, 1], [587, 1], [587, 1], [659, 1], [587, 2], [784, 2]];
+                let t = t0; M.forEach(([f, d]) => { tone(f, d * b * .9, 'square', .06, t); tone(f * 2, d * b * .5, 'triangle', .03, t); t += d * b });
+                const len = t - t0, bass = [131, 98, 110, 98]; for (let i = 0; i * b * 4 < len; i++) { tone(bass[i % 4], b * 3.6, 'sawtooth', .06, t0 + i * b * 4); for (let k = 0; k < 4; k++) { const tt = t0 + i * b * 4 + k * b; musicT.push(setTimeout(() => noise(.04, .12, 7000), tt * 1000)) } }
+                return len
+            }
+            function confetti(n) { const C = ['#ff3b4e', '#ffc93c', '#2fbf71', '#2f7bff', '#ff6ec7', '#fff']; for (let i = 0; i < n; i++) { const d = document.createElement('div'); d.className = 'conf'; d.style.left = Math.random() * 100 + 'vw'; d.style.background = C[i % C.length]; d.style.animationDuration = (2 + Math.random() * 2.5) + 's'; d.style.animationDelay = Math.random() * .6 + 's'; d.style.borderRadius = Math.random() < .4 ? '50%' : '2px'; document.body.append(d); setTimeout(() => d.remove(), 5500) } }
+            function party() {
+                partyOn = true; const c = $('card'), u = $('unlock');
+                u.classList.remove('hide'); requestAnimationFrame(() => requestAnimationFrame(() => u.classList.add('on'))); boom(); navigator.vibrate?.([100, 60, 100, 60, 300]);
+                T(() => { u.classList.remove('on'); T(() => u.classList.add('hide'), 300) }, 1600);
+                T(() => {
+                    c.classList.add('party'); $('cardPic').innerHTML = SCENES.dance(); $('tapHint').textContent = 'Mode soirée activé'; $('stopParty').classList.remove('hide');
+                    $('hello').textContent = N('{n}, c\'est la fête !');
+                    let l = partyMusic(.05); if (l) { pLoop = setInterval(() => partyMusic(0), l * 1000) }
+                    confetti(80); confIv = setInterval(() => confetti(25), 900); fwIv = setInterval(() => burst(160), 650);
+                    sms('guillaume', 'Qui a lancé la musique ?! … bon, je danse.'); T(() => sms('emeric', 'Je filme. Ça sort au repas de Noël. Hoooopaaaaaa !'), 2600); T(() => sms('melain', 'J\'entends la fête jusqu\'aux Bahamas 🎉'), 5200);
+                    T(stopParty, 30000)
+                }, 1500);
+            }
+            function stopParty() {
+                if (!partyOn) return; partyOn = false; clearInterval(pLoop); clearInterval(confIv); clearInterval(fwIv); musicT.forEach(clearTimeout); musicT = [];
+                if (master) { master.gain.setValueAtTime(0, ac.currentTime); master = null }
+                $('card').classList.remove('party'); $('stopParty').classList.add('hide'); $('cardPic').innerHTML = SCENES.party(); $('tapHint').textContent = 'Touche-moi 5 fois (encore ?)'; $('hello').textContent = N('{n},')
+            }
+            $('stopParty').onclick = stopParty;
+            $('more').onclick = () => { burst(260); noise(.4, .15, 3000) };
+            $('replay').onclick = () => { stopParty(); $('card').classList.remove('on'); start() };
+            const cv = $('sparks'), cx = cv.getContext('2d'); let parts = [], sraf = 0;
+            const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
+            const ro = new ResizeObserver(() => { cv.width = cv.clientWidth * devicePixelRatio; cv.height = cv.clientHeight * devicePixelRatio }); ro.observe(cv);
+            function burst(n) {
+                if (reduce) return; const W = cv.width, H = cv.height, d = devicePixelRatio, ox = W * (.15 + Math.random() * .7), oy = H * (.15 + Math.random() * .3);
+                for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, s = (Math.random() * 7 + 2) * d; parts.push({ x: ox, y: oy, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 3 * d, l: 1, c: ['#ffffff', '#ffc93c', '#ff5a1f', '#2fbf71', '#ff3b4e'][Math.floor(Math.random() * 5)] }) }
+                if (!sraf) loop()
+            }
+            function loop() {
+                const d = devicePixelRatio; cx.clearRect(0, 0, cv.width, cv.height); parts = parts.filter(q => q.l > 0);
+                for (const q of parts) { const px = q.x, py = q.y; q.x += q.vx; q.y += q.vy; q.vy += .17 * d; q.vx *= .985; q.l -= .011; cx.strokeStyle = q.c; cx.globalAlpha = Math.max(q.l, 0); cx.lineWidth = 2.4 * d; cx.beginPath(); cx.moveTo(px, py); cx.lineTo(q.x, q.y); cx.stroke() }
+                cx.globalAlpha = 1; sraf = parts.length ? requestAnimationFrame(loop) : 0
+            }
+
+            /* ---------- prénom par lien : ?nom=Kevin ---------- */
+            let fromUrl = ''; try { fromUrl = (new URLSearchParams(location.search).get('nom') || '').trim().slice(0, 20) } catch (e) { }
+            if (fromUrl) { NAME = fromUrl; $('nomBox').classList.add('hide') }
+
+            function start() {
+                timers.forEach(t => { clearTimeout(t); clearInterval(t) }); timers = []; playing = false;
+                body.className = ''; $('call').classList.add('hide'); $('confirm').classList.add('hide'); $('sms').innerHTML = ''; stopPressure(); $('term').classList.remove('on'); $('crack').classList.remove('on'); $('glitch').classList.remove('on');
+                errors = 0; score = 0; declined = 0; t0 = Date.now(); $('hello').textContent = N('{n},');
+                initStory();
+            }
+            $('go').onclick = () => { if (!fromUrl) NAME = $('nom').value.trim().slice(0, 20); A(); if (ac && ac.state === 'suspended') ac.resume(); start() };
+            $('nom').addEventListener('keydown', e => { if (e.key === 'Enter') $('go').click() });
+        }
+    </script>
+</body>
+
+</html>
