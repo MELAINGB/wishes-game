@@ -1889,10 +1889,10 @@
                 ["emeric", "Le client attend. Il a déjà rappelé deux fois."],
                 ["guillaume", "Je compte sur toi. Enfin… on n'a pas trop le choix."],
                 ["emeric", "Tu peux aller plus vite ? Je regarde le chrono."],
+                ["guillaume", "Petit rappel : c'est ce soir , Kadaiiiiiii. CE SOIR."],
                 ["melain", "Courage ! (envoyé depuis un transat 🌴)"],
-                ["guillaume", "Petit rappel : c'est ce soir. CE SOIR."],
                 ["emeric", "J'ai dit au client que c'était fini. Ne me fais pas mentir."],
-                ["guillaume", "Tu vois le gros bouton rouge ? Appuie pas trop fort."],
+                ["guillaume", "Allez kadaiiiiiii !"],
                 ["emeric", "Et le mot de passe, tu mets pas « 1234 » hein ?"]
             ];
             /* Quiz cybersécurité de l'étape 2 : 3 questions tirées au hasard. Bonne réponse en premier, t = petite explication */
@@ -2122,7 +2122,7 @@
                 s.innerHTML = '<div class="url"><i></i><i></i><i></i><span>chronometal.com</span></div>' + ['logo', 'menu', 'photo', 'foot'].map(k => '<div class="slot full" data-k="' + k + '">' + BLOCKS[k].h + '</div>').join('');
                 $('prodBtn').classList.remove('hide'); $('depWrap').classList.add('hide'); $('depb').style.width = '0';
                 $('s3how').textContent = "Tout est prêt. " + PEOPLE.guillaume.nom + " attend. Il ne reste qu'à appuyer.";
-                $('cfP').textContent = "Mettre en prod sans " + PEOPLE.melain.nom + ", un 23 décembre à 17 h… c'est très courageux.";
+                $('cfP').textContent = "Mettre en prod sans " + PEOPLE.melain.nom + ",… c'est très courageux.";
             }
             $('prodBtn').onclick = () => { $('confirm').classList.remove('hide'); tone(700, .08) };
             const goProd = () => { $('confirm').classList.add('hide'); chaos() };
@@ -2276,7 +2276,7 @@
                     $('title').innerHTML = ''; const a = document.createElement('strong'); a.textContent = ti[0]; const p = document.createElement('span'); p.textContent = ti[1] + ' Score : ' + score + ' pts · erreurs : ' + errors + ' · temps : ' + tot + ' s.'; $('title').append(a, p);
                 }, win ? 500 : 300);
             }
-            $('open').onclick = () => { $('toast').classList.remove('on'); $('res').classList.add('hide'); $('card').classList.add('on'); $('cardPic').innerHTML = SCENES.party(); fillTicker(); yc = 0; T(() => sms('emeric', 'Hoooopaaaaaa !!! 🎉'), 2200); $('tapHint').textContent = 'Touche-moi 5 fois'; window.scrollTo(0, 0); jingle(); burst(300); T(() => burst(220), 900); T(() => burst(220), 1800) };
+            $('open').onclick = () => { $('toast').classList.remove('on'); $('res').classList.add('hide'); $('card').classList.add('on'); $('cardPic').innerHTML = SCENES.party(); fillTicker(); yc = 0; T(() => sms('emeric', 'Hoooopaaaaaa !!! 🎉'), 2200); $('tapHint').textContent = 'Touche 5 fois 2027'; window.scrollTo(0, 0); jingle(); burst(300); T(() => burst(220), 900); T(() => burst(220), 1800) };
 
             /* ---------- carte ---------- */
             $('mess').textContent = MESSAGE;
